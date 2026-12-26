@@ -1,5 +1,5 @@
 import type { Unit } from "../../../shared/domain/units";
-import type { LastPurchase } from "../../catalogue/dto/catalogue.dto";
+import type { LastPurchase, LastReview } from "../../catalogue/dto/catalogue.dto";
 import type { StockStatus } from "../../inventory/dto/inventory.dto";
 
 export const PRIORITIES = ["low", "normal", "high"] as const;
@@ -51,6 +51,7 @@ export interface ListItemDTO {
   createdAt: Date;
   stock: { inventoryId: string; quantity: number; unit: Unit; status: StockStatus } | null;
   lastPurchase: LastPurchase | null;
+  lastReview: LastReview | null;
 }
 export interface ListDTO extends ListSummaryDTO {
   items: ListItemDTO[];

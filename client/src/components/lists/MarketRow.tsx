@@ -5,6 +5,7 @@ import { formatDay } from "../../utils/formatDate"
 import { formatMoney } from "../../utils/money"
 import { formatQuantity } from "../../utils/units"
 import { Badge } from "../shared/Display"
+import { LastReviewText } from "./LastReviewText"
 import { Tick } from "./ListItemRow"
 import { PurchaseEditor } from "./PurchaseEditor"
 
@@ -37,6 +38,7 @@ export const MarketRow = memo(({ item, currency, open, onTick, onOpen, onSave }:
                 Last {formatMoney(last.totalPrice, currency)} for {formatQuantity(last.quantity, last.unit)}, {formatDay(last.purchasedOn, "d MMM")}
               </span>
             )}
+            {!bought && item.lastReview && <LastReviewText review={item.lastReview} />}
           </span>
           {bought ? (
             <span className={cn("shrink-0 font-semibold", item.totalPrice === null ? "text-sm text-link" : "text-base text-fg")}>{item.totalPrice === null ? "Add price" : formatMoney(item.totalPrice, currency)}</span>

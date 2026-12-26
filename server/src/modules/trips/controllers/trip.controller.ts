@@ -4,10 +4,12 @@ import { ApiResponse } from "../../../shared/response/apiResponse";
 import { TripService } from "../services/trip.service";
 import { TripCorrectionService } from "../services/tripCorrection.service";
 import { TripExtrasService } from "../services/tripExtras.service";
+import { TripReviewService } from "../services/tripReview.service";
 import * as s from "../validators/trip.schema";
 
 const trips = TripService.Instance;
 const extras = TripExtrasService.Instance;
+const reviews = TripReviewService.Instance;
 
 export class TripController {
   static async list(req: Request, res: Response): Promise<void> {
@@ -58,6 +60,20 @@ export class TripController {
     const { params } = input(req, s.tripItemSchema);
     await extras.setPhoto(authUser(req), params.id, params.itemId, null);
     res.json(ApiResponse.ok("Photo removed", null));
+  }
+  static async day(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.daySchema);
+    res.json(ApiResponse.ok("Day's shopping fetched", await reviews.day(authUser(req), params.date)));
+  }
+  static async reviewItem(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.reviewItemSchema);
+    await reviews.review(authUser(req), params.id, params.itemId, body);
+    res.json(ApiResponse.ok("Review saved", null));
+  }
+  static async removeReview(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.tripItemSchema);
+    await reviews.review(authUser(req), params.id, params.itemId, null);
+    res.json(ApiResponse.ok("Review removed", null));
   }
   static async addService(req: Request, res: Response): Promise<void> {
     const { params, body } = input(req, s.addServiceSchema);

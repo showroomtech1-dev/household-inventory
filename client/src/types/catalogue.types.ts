@@ -8,6 +8,14 @@ export interface Category {
   custom: boolean
   itemCount: number
 }
+export type Rating = "good" | "okay" | "bad"
+/** How an item turned out the last time someone said so, which may be before the last purchase. */
+export interface LastReview {
+  rating: Rating
+  note: string | null
+  marketName: string
+  purchasedOn: ISODay
+}
 export interface LastPurchase {
   quantity: number
   unit: Unit

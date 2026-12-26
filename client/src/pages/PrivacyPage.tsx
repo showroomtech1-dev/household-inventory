@@ -12,7 +12,7 @@ const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim()
 
 const SHORT = [
   "We keep what you type in, so your household can use it.",
-  "There are no adverts, analytics or tracking tools in HomeStock.",
+  "There are no adverts. We count visits to each page, but not who made them.",
   "Only people in your household see your records in the app, and you choose their roles.",
   "There's no button to delete your account yet. You have to write to us.",
 ]
@@ -30,7 +30,7 @@ const STORED = [
   { what: "Invitations", detail: "The email address you invite and the role you picked." },
 ]
 const COMPANIES = [
-  { who: "Vercel", why: "serves the website." },
+  { who: "Vercel", why: "serves the website and counts visits to it." },
   { who: "Render", why: "runs the server, in Frankfurt, Germany." },
   { who: "Aiven", why: "hosts the database where your records are kept." },
   { who: "Google", why: "sends our emails, and signs you in if you choose Google. Its sign-in button loads on the sign-in and sign-up pages, so Google can tell those pages were opened." },
@@ -126,6 +126,17 @@ export default function PrivacyPage() {
             ))}
           </ul>
           <p className="text-fg-muted">This means your information is handled outside Nigeria. These companies may also keep their own technical records of visits, such as your IP address.</p>
+        </Part>
+
+        <Part title="How we count visits">
+          <p className="text-fg-muted">
+            We use Vercel Web Analytics to see which pages get used. For each page you open, signed in or not, it records the kind of page, the time, the site that sent you, your country, region and city, and your type of device, operating
+            system and browser.
+          </p>
+          <p className="text-fg-muted">
+            We don't send it your name, your email address or anything your household has recorded. The part of a page's address that points to one list, item or invitation is removed first. It doesn't use third-party cookies. Vercel tells
+            visitors apart with a code made from the request your browser sends, and says it discards that after 24 hours.
+          </p>
         </Part>
 
         <Part title="If you use the AI helpers">

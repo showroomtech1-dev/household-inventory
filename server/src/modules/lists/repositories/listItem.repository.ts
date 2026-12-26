@@ -3,7 +3,7 @@ import { MAX_LIST_ITEMS } from "../../../config/constants";
 import type { Unit } from "../../../shared/domain/units";
 import { BaseRepository } from "../../../shared/repositories/baseRepository";
 import type { Tx } from "../../../shared/repositories/transaction";
-import { LAST_PURCHASE_SQL, STOCK_SQL } from "../../catalogue/repositories/item.repository";
+import { LAST_PURCHASE_SQL, LAST_REVIEW_SQL, STOCK_SQL } from "../../catalogue/repositories/item.repository";
 import type { ListItemDTO, Priority, Source } from "../dto/list.dto";
 import { ShoppingListItem } from "../entities/shoppingListItem.entity";
 
@@ -40,7 +40,7 @@ export class ListItemRepository extends BaseRepository<ShoppingListItem> {
     return this.sql(
       `SELECT li.id, li.item_id AS "itemId", i.name, i.category_id AS "categoryId", c.name AS "categoryName", li.quantity::float8 AS quantity, li.unit, li.priority, li.source, li.note,
               li.purchased_at AS "purchasedAt", li.purchased_quantity::float8 AS "purchasedQuantity", li.purchased_unit AS "purchasedUnit", li.total_price::float8 AS "totalPrice", li.created_at AS "createdAt",
-              ${STOCK_SQL} AS stock, ${LAST_PURCHASE_SQL} AS "lastPurchase"
+              ${STOCK_SQL} AS stock, ${LAST_PURCHASE_SQL} AS "lastPurchase", ${LAST_REVIEW_SQL} AS "lastReview"
          FROM shopping_list_items li JOIN items i ON i.id = li.item_id LEFT JOIN item_categories c ON c.id = i.category_id
         WHERE li.list_id = $1 AND li.deleted_at IS NULL
         ORDER BY CASE li.priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, c.sort_order NULLS LAST, i.name, li.id LIMIT $2`,

@@ -2,19 +2,28 @@ import { In } from "typeorm";
 import type { PageParams, Paginated } from "../../../shared/pagination/paginate";
 import { BaseRepository, likePattern } from "../../../shared/repositories/baseRepository";
 import type { Tx } from "../../../shared/repositories/transaction";
-import type { NewTripLine, TripCorrectionDTO, TripDTO, TripItemDTO, TripItemRecord, TripListDTO, TripRecord, TripServiceDTO } from "../dto/trip.dto";
+import type { DayItemDTO, NewTripLine, TripCorrectionDTO, TripDTO, TripItemDTO, TripItemRecord, TripListDTO, TripRecord, TripServiceDTO } from "../dto/trip.dto";
 import { ShoppingTrip } from "../entities/shoppingTrip.entity";
 import { ShoppingTripItem } from "../entities/shoppingTripItem.entity";
 import { TripCorrection } from "../entities/tripCorrection.entity";
 import { TripItemPhoto } from "../entities/tripItemPhoto.entity";
+import { TripItemReview } from "../entities/tripItemReview.entity";
 import { TripServiceCharge, TripServiceItem } from "../entities/tripService.entity";
 
 const TOTALS = `
   CROSS JOIN LATERAL (
     SELECT count(*)::int AS n, (COALESCE(sum(ti.total_price), 0) + (SELECT COALESCE(sum(s.total_price), 0) FROM shopping_trip_services s WHERE s.trip_id = t.id))::float8 AS total, (count(*) FILTER (WHERE ti.total_price IS NULL))::int AS unpriced,
-           (count(*) FILTER (WHERE ti.stocked_at IS NULL))::int AS awaiting, COALESCE(array_agg(ti.item_name ORDER BY ti.created_at, ti.id), '{}') AS names
+           (count(*) FILTER (WHERE ti.stocked_at IS NULL))::int AS awaiting,
+           (count(*) FILTER (WHERE EXISTS (SELECT 1 FROM shopping_trip_item_reviews r WHERE r.trip_item_id = ti.id)))::int AS reviewed, COALESCE(array_agg(ti.item_name ORDER BY ti.created_at, ti.id), '{}') AS names
       FROM shopping_trip_items ti WHERE ti.trip_id = t.id AND ti.voided_at IS NULL) x`;
-const COLUMNS = `t.id, t.market_id AS "marketId", t.market_name AS "marketName", t.shopped_on AS "shoppedOn", t.notes, x.n AS "itemCount", x.total, x.unpriced AS "unpricedCount", x.awaiting AS "awaitingStock"`;
+const COLUMNS = `t.id, t.market_id AS "marketId", t.market_name AS "marketName", t.shopped_on AS "shoppedOn", t.notes, x.n AS "itemCount", x.total, x.unpriced AS "unpricedCount", x.awaiting AS "awaitingStock", x.reviewed AS "reviewedCount"`;
+const LINE_COLUMNS = `ti.id, ti.item_id AS "itemId", ti.item_name AS name, ti.description, ti.quantity::float8 AS quantity, ti.unit, round(ti.total_price / ti.quantity, 2)::float8 AS "unitPrice", ti.total_price::float8 AS "totalPrice",
+              CASE WHEN ti.corrected_at IS NOT NULL THEN json_build_object('quantity', ti.original_quantity, 'unit', ti.original_unit, 'totalPrice', ti.original_total_price) END AS original,
+              ti.voided_at AS "voidedAt", ti.stocked_at AS "stockedAt", inv.unit AS "stockUnit",
+              CASE WHEN p.id IS NOT NULL THEN json_build_object('id', p.id, 'thumbnail', replace(encode(p.thumbnail, 'base64'), chr(10), '')) END AS photo,
+              CASE WHEN r.id IS NOT NULL THEN json_build_object('rating', r.rating, 'note', r.note) END AS review`;
+const LINES = `shopping_trip_items ti JOIN shopping_trips t ON t.id = ti.trip_id LEFT JOIN shopping_trip_item_photos p ON p.trip_item_id = ti.id LEFT JOIN shopping_trip_item_reviews r ON r.trip_item_id = ti.id
+         LEFT JOIN household_inventories inv ON inv.item_id = ti.item_id AND inv.household_id = t.household_id AND inv.deleted_at IS NULL`;
 
 export class TripRepository extends BaseRepository<ShoppingTrip> {
   static Instance = new TripRepository();
@@ -63,15 +72,21 @@ export class TripItemRepository extends BaseRepository<ShoppingTripItem> {
   }
 
   forTrip(tripId: string): Promise<TripItemDTO[]> {
+    return this.sql(`SELECT ${LINE_COLUMNS} FROM ${LINES} WHERE ti.trip_id = $1 ORDER BY ti.created_at, ti.id LIMIT 300`, [tripId]);
+  }
+
+  /** What was bought on one day, each with the last live price paid on an earlier day in the same base unit. IDX_price_history_item. */
+  forDay(householdId: string, date: string): Promise<DayItemDTO[]> {
     return this.sql(
-      `SELECT ti.id, ti.item_id AS "itemId", ti.item_name AS name, ti.description, ti.quantity::float8 AS quantity, ti.unit, round(ti.total_price / ti.quantity, 2)::float8 AS "unitPrice", ti.total_price::float8 AS "totalPrice",
-              CASE WHEN ti.corrected_at IS NOT NULL THEN json_build_object('quantity', ti.original_quantity, 'unit', ti.original_unit, 'totalPrice', ti.original_total_price) END AS original,
-              ti.voided_at AS "voidedAt", ti.stocked_at AS "stockedAt", inv.unit AS "stockUnit",
-              CASE WHEN p.id IS NOT NULL THEN json_build_object('id', p.id, 'thumbnail', replace(encode(p.thumbnail, 'base64'), chr(10), '')) END AS photo
-         FROM shopping_trip_items ti JOIN shopping_trips t ON t.id = ti.trip_id LEFT JOIN shopping_trip_item_photos p ON p.trip_item_id = ti.id
-         LEFT JOIN household_inventories inv ON inv.item_id = ti.item_id AND inv.household_id = t.household_id AND inv.deleted_at IS NULL
-        WHERE ti.trip_id = $1 ORDER BY ti.created_at, ti.id LIMIT 300`,
-      [tripId],
+      `SELECT ${LINE_COLUMNS}, t.id AS "tripId", t.market_name AS "marketName",
+              CASE WHEN last.id IS NOT NULL THEN json_build_object('baseUnit', paid.base_unit, 'now', paid.base_unit_price, 'previous', last.base_unit_price, 'previousMarket', last.market_name, 'previousOn', last.purchased_on) END AS price
+         FROM ${LINES} LEFT JOIN price_history paid ON paid.trip_item_id = ti.id AND paid.superseded_at IS NULL
+         LEFT JOIN LATERAL (
+           SELECT h.id, h.base_unit_price, h.purchased_on, m.name AS market_name FROM price_history h JOIN markets m ON m.id = h.market_id
+            WHERE h.household_id = $1 AND h.item_id = ti.item_id AND h.base_unit = paid.base_unit AND h.superseded_at IS NULL AND h.purchased_on < $2
+            ORDER BY h.purchased_on DESC, h.recorded_at DESC, h.id LIMIT 1) last ON true
+        WHERE t.household_id = $1 AND t.shopped_on = $2 AND t.deleted_at IS NULL AND ti.voided_at IS NULL ORDER BY t.created_at, ti.created_at, ti.id LIMIT 500`,
+      [householdId, date],
     );
   }
 
@@ -111,6 +126,18 @@ export class TripPhotoRepository extends BaseRepository<TripItemPhoto> {
       [tripId, tripItemId, householdId],
     );
     return row?.data ?? null;
+  }
+}
+
+export class TripReviewRepository extends BaseRepository<TripItemReview> {
+  static Instance = new TripReviewRepository();
+  private constructor() {
+    super(TripItemReview);
+  }
+
+  async replace(tripItemId: string, review: { rating: string; note: string | null; createdBy: string } | null, tx: Tx): Promise<void> {
+    await this.repo(tx).delete({ tripItemId });
+    if (review) await this.create({ tripItemId, ...review }, tx);
   }
 }
 

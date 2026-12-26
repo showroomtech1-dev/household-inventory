@@ -1,4 +1,4 @@
-import type { StockStatus } from "../types/catalogue.types"
+import type { Rating, StockStatus } from "../types/catalogue.types"
 import type { StockEvent } from "../types/inventory.types"
 import type { ListSource, Priority } from "../types/list.types"
 import type { MarketKind } from "../types/market.types"
@@ -7,6 +7,7 @@ import type { NotificationType, Repeat } from "../types/notification.types"
 export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "info"
 export const STOCK_LABELS: Record<StockStatus, string> = { in_stock: "In stock", running_low: "Running low", finished: "Finished" }
 export const STOCK_TONES: Record<StockStatus, Tone> = { in_stock: "success", running_low: "warning", finished: "danger" }
+export const RATING_LABELS: Record<Rating, string> = { good: "Good", okay: "Okay", bad: "Bad" }
 export const PRIORITY_LABELS: Record<Priority, string> = { high: "Must buy", normal: "Normal", low: "If there's money left" }
 export const SOURCE_LABELS: Record<ListSource, string> = { manual: "Added by you", meal: "From a meal", inventory: "From household stock", suggestion: "Suggested", history: "Bought before" }
 export const MARKET_LABELS: Record<MarketKind, string> = { open_market: "Open market", shop: "Shop", supermarket: "Supermarket", online: "Online store", other: "Other" }

@@ -1,6 +1,7 @@
 import type { Unit } from "../utils/units"
 import type { Id, ISODateTime, ISODay } from "./api.types"
-import type { ItemRef } from "./catalogue.types"
+import type { ItemRef, Rating } from "./catalogue.types"
+import type { PriceChange } from "./price.types"
 
 export interface TripListItem {
   id: Id
@@ -12,8 +13,14 @@ export interface TripListItem {
   unpricedCount: number
   /** Bought but not yet confirmed as brought home. */
   awaitingStock: number
+  /** Items someone has said something about. */
+  reviewedCount: number
   itemNames: string[]
   notes: string | null
+}
+export interface ItemReview {
+  rating: Rating
+  note: string | null
 }
 export interface TripItem {
   id: Id
@@ -31,6 +38,22 @@ export interface TripItem {
   stockUnit: Unit | null
   /** The small copy, as base64 JPEG. */
   photo: { id: Id; thumbnail: string } | null
+  review: ItemReview | null
+}
+export interface DayItem extends TripItem {
+  tripId: Id
+  marketName: string
+  /** Against the last price paid on an earlier day, both for ONE of `baseUnit`. Null when they can't be compared. */
+  price: { baseUnit: Unit; now: number; previous: number; previousMarket: string; previousOn: ISODay; change: PriceChange } | null
+}
+/** Everything bought on one day, across every trip. */
+export interface DayReview {
+  date: ISODay
+  total: number
+  trips: TripListItem[]
+  items: DayItem[]
+  /** What the comparable items cost beyond the prices paid before. Below zero means less. */
+  againstLastTime: { items: number; difference: number }
 }
 /** Work paid for at the market, such as grinding. One price covers all its items. */
 export interface TripServiceCharge {

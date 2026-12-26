@@ -1,8 +1,10 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { Analytics } from "@vercel/analytics/react"
 import { RouterProvider } from "react-router-dom"
 import { AuthProvider } from "./contexts/AuthContext"
 import { ThemeProvider } from "./contexts/ThemeContext"
 import { ToastProvider } from "./contexts/ToastContext"
+import { hideIds } from "./lib/analytics"
 import { router } from "./router"
 import { isTemporary, statusCode } from "./utils/errors"
 
@@ -28,6 +30,7 @@ export function App() {
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
+      <Analytics beforeSend={hideIds} />
     </QueryClientProvider>
   )
 }

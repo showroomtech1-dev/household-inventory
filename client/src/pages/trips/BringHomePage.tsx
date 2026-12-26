@@ -120,7 +120,7 @@ function Confirm({ trip }: { trip: Trip }) {
       return { tripItemId: i.id, quantity: parsed.data ?? 0, unit }
     })
     setErrors(found)
-    if (!Object.keys(found).length) stock.run({ items }, { onSuccess: done })
+    if (!Object.keys(found).length) stock.run({ items }, { onSuccess: () => void navigate(`/history/day/${trip.shoppedOn}`, { replace: true }) })
   }
   const addButton = (
     <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setAdding(true)} icon={<Plus className="size-4.5" aria-hidden />} data-cy="bring-home-add">

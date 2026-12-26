@@ -1,4 +1,4 @@
-import { BellPlus, Sparkles, Tag } from "lucide-react"
+import { BellPlus, Sparkles, Tag, ThumbsUp } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ColumnChart } from "../components/charts/ColumnChart"
@@ -10,7 +10,7 @@ import { SuggestionList } from "../components/insights/SuggestionList"
 import { WelcomePanel } from "../components/insights/WelcomePanel"
 import { ListForm } from "../components/lists/ListForm"
 import { ReminderForm } from "../components/notifications/ReminderForm"
-import { Button } from "../components/shared/Button"
+import { Button, ButtonLink } from "../components/shared/Button"
 import { Card } from "../components/shared/Display"
 import { Page, PageHeader, RowList, Section } from "../components/shared/Layout"
 import { EmptyState, QueryState, RowSkeletons, Skeleton } from "../components/shared/States"
@@ -20,7 +20,8 @@ import { useCan } from "../hooks/useCan"
 import { useDashboard, useSuggestions } from "../hooks/useInsights"
 import type { Spending as SpendingData } from "../types/insight.types"
 import type { Reminder } from "../types/notification.types"
-import { formatDateTime, formatMonth, todayIn } from "../utils/formatDate"
+import type { TripListItem } from "../types/trip.types"
+import { daysAgo, formatDateTime, formatMonth, todayIn } from "../utils/formatDate"
 import { plural, REPEAT_LABELS } from "../utils/labels"
 import { compactMoney, formatMoney } from "../utils/money"
 
@@ -112,6 +113,23 @@ function Reminders({ items, onAdd }: { items: Reminder[]; onAdd: () => void }) {
   )
 }
 
+/** Asks for a review while the shopping is still fresh, and stops once everything is rated. */
+function LastTrip({ trip }: { trip: TripListItem }) {
+  const { timeZone } = useAuth()
+  return (
+    <>
+      <RowList>
+        <TripRow trip={trip} />
+      </RowList>
+      {trip.reviewedCount < trip.itemCount && daysAgo(trip.shoppedOn, timeZone) <= 7 && (
+        <ButtonLink to={`/history/day/${trip.shoppedOn}`} variant="secondary" className="mt-3 w-full" icon={<ThumbsUp className="size-4" aria-hidden />} data-cy="dashboard-review">
+          Review what you bought
+        </ButtonLink>
+      )}
+    </>
+  )
+}
+
 function DashboardSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="grid gap-6 lg:grid-cols-3">
@@ -168,13 +186,7 @@ export default function DashboardPage() {
                   {spending && (
                     <>
                       <Section title="Last shopping trip" action={spending.lastTrip ? seeAll("/history") : undefined}>
-                        {spending.lastTrip ? (
-                          <RowList>
-                            <TripRow trip={spending.lastTrip} />
-                          </RowList>
-                        ) : (
-                          <EmptyState compact title="No trips recorded" message="Finish a list or record a past trip, and it shows here." />
-                        )}
+                        {spending.lastTrip ? <LastTrip trip={spending.lastTrip} /> : <EmptyState compact title="No trips recorded" message="Finish a list or record a past trip, and it shows here." />}
                       </Section>
                       <Section title="Recent price changes" action={spending.priceChanges.length ? seeAll("/prices") : undefined}>
                         {spending.priceChanges.length ? (

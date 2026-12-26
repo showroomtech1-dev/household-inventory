@@ -1,6 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { TripEndpoints, type TripFilters } from "../endpoints/trip.endpoints"
 import { unwrap } from "../transport/http"
-import type { AddTripItemInput, CorrectTripItemInput, CreateTripInput, StockTripInput, TripItem, TripServiceInput, UpdateTripInput } from "../types/trip.types"
+import type { AddTripItemInput, CorrectTripItemInput, CreateTripInput, DayReview, ItemReview, StockTripInput, TripItem, TripServiceInput, UpdateTripInput } from "../types/trip.types"
 import { plural } from "../utils/labels"
 import type { ItemPhoto } from "../utils/photo"
 import type { ApiResponse } from "../types/api.types"
@@ -9,6 +10,16 @@ import { useApiMutation, useApiQuery, usePaginatedQuery } from "./useApi"
 
 export const useTrips = (filters: Omit<TripFilters, "page" | "limit">) => usePaginatedQuery(["trips", filters], (page) => TripEndpoints.fetchAll({ ...filters, page, limit: 20 }))
 export const useTrip = (id: string) => useApiQuery(["trip", id], () => TripEndpoints.fetchById(id), { enabled: Boolean(id) })
+export const useDayReview = (date: string) => useApiQuery(["trip-day", date], () => TripEndpoints.fetchDay(date), { enabled: Boolean(date) })
+/** Saves one item's review on that day's page. Silent when it works, since the button shows it. */
+export function useReviewItem(date: string) {
+  const queryClient = useQueryClient()
+  return useApiMutation((v: { tripId: string; itemId: string; review: ItemReview | null }) => TripEndpoints.setReview(v.tripId, v.itemId, v.review), {
+    // Written in before the refresh, so the choice never flickers off and on.
+    onSuccess: (_r, v) => queryClient.setQueryData<DayReview>(["trip-day", date], (day) => day && { ...day, items: day.items.map((i) => (i.id === v.itemId ? { ...i, review: v.review } : i)) }),
+    invalidate: AFFECTS.review,
+  })
+}
 /** Keyed by the photo, which gets a new id whenever it is replaced. */
 export const useTripItemPhoto = (tripId: string, item: TripItem, open: boolean) => useApiQuery(["trip-photo", item.photo?.id], () => TripEndpoints.fetchPhoto(tripId, item.id), { enabled: open && item.photo !== null, staleTime: Infinity })
 

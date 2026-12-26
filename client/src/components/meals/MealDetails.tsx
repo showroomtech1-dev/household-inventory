@@ -13,7 +13,7 @@ export function MealDetails({ meal }: { meal: Meal }) {
             <li key={i.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm" data-cy="meal-ingredient">
               <span className="min-w-0">
                 <span className="block font-semibold break-words">{i.name}</span>
-                {i.note && <span className="block text-xs break-words text-fg-muted">{i.note}</span>}
+                {i.note && <span className="block text-xs break-words whitespace-pre-line text-fg-muted">{i.note}</span>}
               </span>
               <span className="shrink-0 text-fg-muted">{formatQuantity(i.quantity, i.unit)}</span>
             </li>

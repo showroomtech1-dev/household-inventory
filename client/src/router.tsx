@@ -55,6 +55,7 @@ export const router = createBrowserRouter([
                   ]),
                   needs("trip.read", [
                     { path: "/history", lazy: page(() => import("./pages/trips/TripsPage")) },
+                    { path: "/history/day/:date", lazy: page(() => import("./pages/trips/DayReviewPage")) },
                     { path: "/history/:id", lazy: page(() => import("./pages/trips/TripPage")) },
                   ]),
                   needs("trip.manage", [

@@ -28,6 +28,7 @@ import { ShoppingTrip } from "../../modules/trips/entities/shoppingTrip.entity";
 import { ShoppingTripItem } from "../../modules/trips/entities/shoppingTripItem.entity";
 import { TripCorrection } from "../../modules/trips/entities/tripCorrection.entity";
 import { TripItemPhoto } from "../../modules/trips/entities/tripItemPhoto.entity";
+import { TripItemReview } from "../../modules/trips/entities/tripItemReview.entity";
 import { TripServiceCharge, TripServiceItem } from "../../modules/trips/entities/tripService.entity";
 
 /** Explicit list: globbing breaks under tsx (Backend Guide §9.1). */
@@ -50,6 +51,7 @@ export const entities = [
   ShoppingTripItem,
   TripCorrection,
   TripItemPhoto,
+  TripItemReview,
   TripServiceCharge,
   TripServiceItem,
   HouseholdInventory,

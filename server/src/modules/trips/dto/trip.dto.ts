@@ -1,4 +1,6 @@
 import type { Unit } from "../../../shared/domain/units";
+import type { Rating } from "../../catalogue/dto/catalogue.dto";
+import type { PriceChange } from "../../prices/dto/price.dto";
 
 export interface TripRecord {
   id: string;
@@ -31,6 +33,8 @@ export interface TripListDTO {
   unpricedCount: number;
   /** Bought but not yet confirmed as brought home. */
   awaitingStock: number;
+  /** Items someone has said something about. */
+  reviewedCount: number;
   itemNames: string[];
   notes: string | null;
 }
@@ -50,6 +54,30 @@ export interface TripItemDTO {
   stockUnit: Unit | null;
   /** The small copy, as base64 JPEG. The full photo is fetched on its own. */
   photo: { id: string; thumbnail: string } | null;
+  review: { rating: Rating; note: string | null } | null;
+}
+/** An item's price against the last one paid on an earlier day, both for ONE of `baseUnit`. */
+export interface DayPrice {
+  baseUnit: Unit;
+  now: number;
+  previous: number;
+  previousMarket: string;
+  previousOn: string;
+}
+export interface DayItemDTO extends TripItemDTO {
+  tripId: string;
+  marketName: string;
+  /** Null when either price is missing, or it was never bought in a unit that compares. */
+  price: DayPrice | null;
+}
+export interface DayReviewDTO {
+  date: string;
+  /** Grinding and other work included. */
+  total: number;
+  trips: TripListDTO[];
+  items: (DayItemDTO & { price: (DayPrice & { change: PriceChange }) | null })[];
+  /** What the comparable items cost beyond the prices paid before. Below zero means less. */
+  againstLastTime: { items: number; difference: number };
 }
 /** Work paid for at the market, such as grinding, and the items it was done on. */
 export interface TripServiceDTO {

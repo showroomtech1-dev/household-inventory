@@ -12,6 +12,13 @@ export const LAST_PURCHASE_SQL = `(
    WHERE ti.item_id = i.id AND ti.voided_at IS NULL
    ORDER BY t.shopped_on DESC, ti.created_at DESC LIMIT 1)`;
 
+/** The latest review of item `i`, as JSON. */
+export const LAST_REVIEW_SQL = `(
+  SELECT json_build_object('rating', r.rating, 'note', r.note, 'marketName', t.market_name, 'purchasedOn', t.shopped_on)
+    FROM shopping_trip_items ti JOIN shopping_trip_item_reviews r ON r.trip_item_id = ti.id JOIN shopping_trips t ON t.id = ti.trip_id AND t.deleted_at IS NULL
+   WHERE ti.item_id = i.id AND ti.voided_at IS NULL
+   ORDER BY t.shopped_on DESC, ti.created_at DESC LIMIT 1)`;
+
 /** Household stock of item `i`, as JSON. */
 export const STOCK_SQL = `(
   SELECT json_build_object('inventoryId', inv.id, 'quantity', inv.quantity, 'unit', inv.unit, 'status', inv.status)

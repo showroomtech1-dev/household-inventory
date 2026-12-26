@@ -88,9 +88,10 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
           <AiFieldMark mark={marks.name} value={name} />
         </div>
         <div>
-          <div className="grid items-end gap-4 sm:grid-cols-[10rem_1fr]">
-            <Input label="Serves" inputMode="numeric" {...register("servings")} error={errors.servings?.message} data-cy="meal-servings" />
-            <Checkbox label="Favourite" className="sm:pb-2" {...register("isFavourite")} data-cy="meal-is-favourite" />
+          {/* Top-aligned, with the checkbox level with the input, so the hint and any error don't push it down. */}
+          <div className="grid items-start gap-4 sm:grid-cols-[11rem_1fr]">
+            <Input label="Serves" hint="Portions, leftovers included" inputMode="numeric" {...register("servings")} error={errors.servings?.message} data-cy="meal-servings" />
+            <Checkbox label="Favourite" className="sm:mt-8" {...register("isFavourite")} data-cy="meal-is-favourite" />
           </div>
           <AiFieldMark mark={marks.servings} value={servings} />
         </div>
@@ -124,7 +125,7 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
             const error = errors.ingredients?.[i]
             return (
               <li key={f.id} className="rounded-2xl border border-line bg-surface p-4 shadow-card" data-cy="ingredient-row">
-                <div className="grid grid-cols-[1fr_1fr_auto] items-start gap-2.5 md:grid-cols-[minmax(0,2fr)_6rem_8rem_minmax(0,1.4fr)_auto]">
+                <div className="grid grid-cols-[1fr_1fr_auto] items-start gap-2.5 md:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]">
                   <Controller
                     control={control}
                     name={`ingredients.${i}.item`}
@@ -144,10 +145,10 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
                   />
                   <Input label="How many" inputMode="decimal" autoComplete="off" {...register(`ingredients.${i}.quantity`)} error={error?.quantity?.message} data-cy="ingredient-quantity" />
                   <UnitSelect {...register(`ingredients.${i}.unit`)} error={error?.unit?.message} data-cy="ingredient-unit" />
-                  <IconButton label="Remove ingredient" className="mt-7 md:order-last" disabled={fields.length === 1} onClick={() => remove(i)} data-cy="ingredient-remove">
+                  <IconButton label="Remove ingredient" className="mt-7" disabled={fields.length === 1} onClick={() => remove(i)} data-cy="ingredient-remove">
                     <Trash2 className="size-5" aria-hidden />
                   </IconButton>
-                  <Input label="Note (optional)" className="col-span-3 md:col-span-1" {...register(`ingredients.${i}.note`)} error={error?.note?.message} data-cy="ingredient-note" />
+                  <Textarea label="Note (optional)" rows={2} className="col-span-full [&_textarea]:field-sizing-content [&_textarea]:min-h-11" {...register(`ingredients.${i}.note`)} error={error?.note?.message} data-cy="ingredient-note" />
                 </div>
                 {used[i] && !(toNumber(used[i].quantity) > 0) && (
                   <AmountHelp

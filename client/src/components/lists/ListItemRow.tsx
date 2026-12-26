@@ -8,6 +8,7 @@ import { formatMoney } from "../../utils/money"
 import { formatQuantity } from "../../utils/units"
 import { Badge } from "../shared/Display"
 import { Menu } from "../shared/Menu"
+import { LastReviewText } from "./LastReviewText"
 
 interface TickProps {
   checked: boolean
@@ -62,6 +63,7 @@ export const ListItemRow = memo(({ item, currency, readOnly, editable, onTick, o
               .join(" · ")}
           </p>
         )}
+        {!bought && item.lastReview && <LastReviewText review={item.lastReview} />}
       </div>
       {bought && (
         <button type="button" disabled={readOnly} onClick={() => onPrice(item)} className="mt-1 h-10 shrink-0 rounded-lg px-2.5 text-sm font-semibold text-link enabled:hover:bg-subtle disabled:text-fg" data-cy="item-price">

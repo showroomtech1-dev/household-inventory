@@ -15,7 +15,8 @@
 2. **Shop:** open Market Mode, tick, enter prices. Without signal, ticks and prices stay on the phone and are sent when it returns.
 3. **Finish:** choose the market and date. A trip is saved, and unbought items can move to a new list.
 4. **Bring home:** confirm what arrived. Items kept in another unit ask how much that was.
-5. **Run low:** stock reaching its minimum, or being marked almost finished, raises one alert and one suggestion.
+5. **Review the day:** everything bought that day, across all its trips, with what was spent and how prices compare with last time. Each item can be rated good, okay or bad, with a note.
+6. **Run low:** stock reaching its minimum, or being marked almost finished, raises one alert and one suggestion.
 
 ## Architecture
 
@@ -39,7 +40,7 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | Accounts | `users`, `households`, `household_members`, `household_invitations`, `user_sessions`, `auth_codes` |
 | Catalogue | `items`, `item_categories`, `markets` |
 | Meals | `meals`, `meal_ingredients` |
-| Shopping | `shopping_lists`, `shopping_list_items`, `shopping_trips`, `shopping_trip_items`, `shopping_trip_corrections`, `shopping_trip_item_photos`, `shopping_trip_services`, `shopping_trip_service_items` |
+| Shopping | `shopping_lists`, `shopping_list_items`, `shopping_trips`, `shopping_trip_items`, `shopping_trip_corrections`, `shopping_trip_item_photos`, `shopping_trip_item_reviews`, `shopping_trip_services`, `shopping_trip_service_items` |
 | Prices | `price_history` |
 | Stock | `household_inventories`, `inventory_transactions` |
 | Alerts | `notifications`, `notification_preferences`, `notification_deliveries`, `shopping_reminders` |
@@ -54,7 +55,7 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | Helper | See lists, stock and meals, add to a list, tick and price items while shopping, mark stock as low or finished |
 
 - `server/src/config/permissions.ts` holds what each role may do, and every route names the permission it needs. The app gets the same list and hides the rest.
-- A helper is never sent trips, price history, reports or the spending part of the dashboard. They do see the last price and running total on a list, because they shop with it.
+- A helper is never sent trips, price history, reports, the day's review or the spending part of the dashboard. They do see the last price, last rating and running total on a list, because they shop with it.
 - **Invitations** are sent by email and last 7 days. The owner also gets the link to share by hand. Only the invited address can accept, and only a hash of the link is stored.
 - **A person can be in several households** and sees one at a time. They can add up to 10 of their own, for a home they look after elsewhere, or be invited to someone else's. With more than one, the open household is named at the top of every page, and that is where they switch. Joining keeps their own. If they are removed from their only one, they get a new empty household.
 - A household always keeps at least one owner. Changes to members lock the household, so two at once can't leave it without one.
@@ -90,6 +91,8 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | Finished twice | One alert per time it runs out |
 | Something forgotten or recorded by mistake | It can be added, swapped or taken off from the trip or while confirming what reached home, and the trip's log says so |
 | Paid to have items ground or cut at the market | One price for one or several items, with an optional description, such as how it splits. It counts in spending and reports, never in item prices or stock |
+| Two trips on one day | The review shows both. Prices are compared with an earlier day, never with the other trip |
+| An item rated, then taken off the trip | Its rating stops showing on lists, and comes back if the item does |
 | A photo lost to weak signal | The trip or item is saved anyway, and the screen says to add the photo again |
 | A trip corrected after stocking | Stock isn't changed silently; the screen says to adjust it |
 | Invited to a household while having one | Both are kept, and the name at the top of the page switches between them |

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paginationQuery } from "../../../shared/pagination/paginate";
+import { RATINGS } from "../../catalogue/dto/catalogue.dto";
 import { hasItemRef, idParams, isoDate, ITEM_REF_ERROR, itemRef, money, note, quantity, trimmed, unit, uuid } from "../../../shared/utils/zod";
 
 /** Dates are compared a day ahead of UTC so nobody east of Greenwich is told that today is in the future. */
@@ -40,6 +41,9 @@ const jpeg = (maxChars: number) =>
 export const tripItemSchema = z.object({ params: idParams("id", "itemId") });
 export const setPhotoSchema = z.object({ params: idParams("id", "itemId"), body: z.object({ data: jpeg(900_000), thumbnail: jpeg(40_000) }) });
 
+export const daySchema = z.object({ params: z.object({ date: isoDate }) });
+export const reviewItemSchema = z.object({ params: idParams("id", "itemId"), body: z.object({ rating: z.enum(RATINGS, { message: "Choose good, okay or bad" }), note: note(300) }) });
+
 const service = z.object({
   name: trimmed(1, 60),
   description,
@@ -55,6 +59,7 @@ export const updateServiceSchema = z.object({ params: idParams("id", "serviceId"
 export const serviceIdSchema = z.object({ params: idParams("id", "serviceId") });
 
 export type SetPhotoInput = z.infer<typeof setPhotoSchema>["body"];
+export type ReviewItemInput = z.infer<typeof reviewItemSchema>["body"];
 export type ServiceInput = z.infer<typeof service>;
 export type ListTripsQuery = z.infer<typeof listTripsSchema>["query"];
 export type CreateTripInput = z.infer<typeof createTripSchema>["body"];

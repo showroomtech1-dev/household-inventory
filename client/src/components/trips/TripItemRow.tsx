@@ -6,6 +6,7 @@ import { formatMoney } from "../../utils/money"
 import { formatQuantity } from "../../utils/units"
 import { IconButton } from "../shared/Button"
 import { ItemPhotoButton } from "./ItemPhotoButton"
+import { RatingText } from "./Rating"
 
 interface Props {
   tripId: string
@@ -32,6 +33,11 @@ export const TripItemRow = memo(({ tripId, item, work, currency, onCorrect }: Pr
           )}
         </p>
         <p className="text-sm break-words text-fg-muted">{details.join(" · ")}</p>
+        {item.review && !voided && (
+          <p className="text-sm text-fg-muted">
+            <RatingText rating={item.review.rating}>{item.review.note ? `: ${item.review.note}` : undefined}</RatingText>
+          </p>
+        )}
         {first && (
           <p className="text-xs text-fg-subtle">
             First recorded as {formatQuantity(first.quantity, first.unit)}

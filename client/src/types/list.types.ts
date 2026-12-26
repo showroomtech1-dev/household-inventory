@@ -1,6 +1,6 @@
 import type { Unit } from "../utils/units"
 import type { Id, ISODateTime, ISODay } from "./api.types"
-import type { ItemRef, LastPurchase, StockRef } from "./catalogue.types"
+import type { ItemRef, LastPurchase, LastReview, StockRef } from "./catalogue.types"
 
 export type Priority = "low" | "normal" | "high"
 export type ListSource = "manual" | "meal" | "inventory" | "suggestion" | "history"
@@ -38,6 +38,7 @@ export interface ShoppingListItem {
   createdAt: ISODateTime
   stock: StockRef | null
   lastPurchase: LastPurchase | null
+  lastReview: LastReview | null
 }
 export interface ShoppingList extends ShoppingListSummary {
   items: ShoppingListItem[]

@@ -1,4 +1,4 @@
-import { PackageOpen, Pencil, Plus, RotateCcw } from "lucide-react"
+import { PackageOpen, Pencil, Plus, RotateCcw, ThumbsUp } from "lucide-react"
 import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { Alert } from "../../components/shared/Alert"
@@ -87,6 +87,11 @@ export default function TripPage() {
             </p>
           )}
           {trip.notes && <p className="mt-2 text-sm break-words whitespace-pre-line text-fg">{trip.notes}</p>}
+          {kept.length > 0 && (
+            <ButtonLink to={`/history/day/${trip.shoppedOn}`} variant="secondary" className="mt-4 w-full" icon={<ThumbsUp className="size-4" aria-hidden />} data-cy="review-day">
+              {trip.reviewedCount ? "See the day's review" : "Review what you bought"}
+            </ButtonLink>
+          )}
         </Card>
         <Section
           title="What you bought"
