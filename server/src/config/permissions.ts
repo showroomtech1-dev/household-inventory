@@ -1,32 +1,47 @@
 /** Permission → roles map read by `authorise()` (Backend Guide §13.2). Which *record* is decided by household scope in the repositories. */
-export type AppRole = "owner" | "admin";
-const MEMBER: readonly AppRole[] = ["owner"];
+export const HOUSEHOLD_ROLES = ["owner", "manager", "helper"] as const;
+/** What someone is in one household. */
+export type HouseholdRole = (typeof HOUSEHOLD_ROLES)[number];
+export type AppRole = HouseholdRole | "admin";
+
+const EVERYONE: readonly AppRole[] = HOUSEHOLD_ROLES;
+/** Runs the household's records, spending included. */
+const RUNS: readonly AppRole[] = ["owner", "manager"];
+const OWNER: readonly AppRole[] = ["owner"];
 /** Runs HomeStock itself (PLATFORM_ADMIN_EMAILS). Gives no access to anyone's household. */
 const ADMIN: readonly AppRole[] = ["admin"];
 
 export const PERMISSIONS = {
-  "account.manage": MEMBER,
-  "household.manage": MEMBER,
-  "catalogue.read": MEMBER,
-  "catalogue.manage": MEMBER,
-  "market.read": MEMBER,
-  "market.manage": MEMBER,
-  "meal.read": MEMBER,
-  "meal.manage": MEMBER,
-  "list.read": MEMBER,
-  "list.manage": MEMBER,
-  "inventory.read": MEMBER,
-  "inventory.manage": MEMBER,
-  "trip.read": MEMBER,
-  "trip.manage": MEMBER,
-  "price.read": MEMBER,
-  "insight.read": MEMBER,
-  "notification.read": MEMBER,
-  "notification.manage": MEMBER,
-  "reminder.manage": MEMBER,
-  "sample.manage": MEMBER,
-  "ai.use": MEMBER,
-  "ai.ownkey": MEMBER,
+  "account.manage": EVERYONE,
+  "household.manage": OWNER,
+  "member.read": EVERYONE,
+  "member.manage": OWNER,
+  "catalogue.read": EVERYONE,
+  "catalogue.manage": RUNS,
+  "market.read": EVERYONE,
+  "market.manage": RUNS,
+  "meal.read": EVERYONE,
+  "meal.manage": RUNS,
+  "list.read": EVERYONE,
+  /** Put things on a list and tick them off while shopping. */
+  "list.contribute": EVERYONE,
+  "list.manage": RUNS,
+  "inventory.read": EVERYONE,
+  /** Say that something is low or finished. */
+  "inventory.flag": EVERYONE,
+  "inventory.manage": RUNS,
+  /** Trips, prices and reports show what the household spends. */
+  "trip.read": RUNS,
+  "trip.manage": RUNS,
+  "price.read": RUNS,
+  "report.read": RUNS,
+  "insight.read": EVERYONE,
+  "notification.read": EVERYONE,
+  "notification.manage": EVERYONE,
+  "reminder.manage": EVERYONE,
+  "sample.manage": EVERYONE,
+  "ai.use": EVERYONE,
+  "ai.ownkey": EVERYONE,
   /** Use of the shared keys is billed to whoever runs HomeStock. */
   "ai.managekeys": ADMIN,
   "ai.managecredits": ADMIN,
@@ -35,3 +50,5 @@ export const PERMISSIONS = {
 export type Permission = keyof typeof PERMISSIONS;
 
 export const can = (who: { roles: readonly AppRole[] }, permission: Permission): boolean => who.roles.some((r) => (PERMISSIONS[permission] as readonly AppRole[]).includes(r));
+/** Everything a person may do, sent to the client so it can hide what would be refused. */
+export const permissionsOf = (who: { roles: readonly AppRole[] }): Permission[] => (Object.keys(PERMISSIONS) as Permission[]).filter((p) => can(who, p));

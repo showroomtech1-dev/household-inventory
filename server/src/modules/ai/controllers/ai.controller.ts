@@ -25,6 +25,10 @@ export class AiController {
     const { body } = input(req, s.listDraftSchema);
     res.json(ApiResponse.ok("Draft ready", await drafts.list(authUser(req), body)));
   }
+  static async unitHint(req: Request, res: Response): Promise<void> {
+    const { body } = input(req, s.unitHintSchema);
+    res.json(ApiResponse.ok("Suggestions ready", await drafts.unitHint(authUser(req), body)));
+  }
   static async receiptDraft(req: Request, res: Response): Promise<void> {
     const { body } = input(req, s.receiptDraftSchema);
     res.json(ApiResponse.ok("Draft ready", await drafts.receipt(authUser(req), body)));

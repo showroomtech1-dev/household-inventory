@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "../../components/shared/Button"
 import { Page, PageHeader } from "../../components/shared/Layout"
 import { Pagination, Tabs } from "../../components/shared/Navigation"
 import { CardSkeletons, EmptyState, QueryState } from "../../components/shared/States"
+import { useCan } from "../../hooks/useCan"
 import { useLists } from "../../hooks/useLists"
 import type { ListStatus } from "../../types/list.types"
 
@@ -16,7 +17,8 @@ export default function ListsPage() {
   const lists = useLists(status)
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
-  const create = (
+  const manages = useCan()("list.manage")
+  const create = manages && (
     <Button onClick={() => setCreating(true)} icon={<Plus className="size-4.5" aria-hidden />} data-cy="create-list">
       Create list
     </Button>
@@ -44,14 +46,16 @@ export default function ListsPage() {
             <EmptyState
               icon={<ShoppingBasket aria-hidden />}
               title="Nothing to shop for"
-              message="Create a list and type items in, or choose meals and let their ingredients fill it."
+              message={manages ? "Create a list and type items in, or choose meals and let their ingredients fill it." : "An owner or manager can start one. Adding something from household stock starts one too."}
               action={
-                <>
-                  {create}
-                  <ButtonLink to="/meals" variant="secondary">
-                    Plan from meals
-                  </ButtonLink>
-                </>
+                manages && (
+                  <>
+                    {create}
+                    <ButtonLink to="/meals" variant="secondary">
+                      Plan from meals
+                    </ButtonLink>
+                  </>
+                )
               }
             />
           ) : (

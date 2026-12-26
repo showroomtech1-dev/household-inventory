@@ -14,7 +14,8 @@ interface Props {
   item: InventoryItem
   menu: (MenuItem | false)[]
   adding: boolean
-  onAdjust: (item: InventoryItem) => void
+  /** Left out for someone who can't change amounts. */
+  onAdjust?: (item: InventoryItem) => void
   onAddToList: (item: InventoryItem) => void
 }
 export const StockRow = memo(({ item, menu, adding, onAdjust, onAddToList }: Props) => {
@@ -46,10 +47,12 @@ export const StockRow = memo(({ item, menu, adding, onAdjust, onAddToList }: Pro
         </span>
       )}
       <span className="flex">
-        <IconButton label={`Add or use ${item.name}`} onClick={() => onAdjust(item)} data-cy="stock-adjust">
-          <PlusCircle className="size-5" aria-hidden />
-        </IconButton>
-        <Menu label={`Options for ${item.name}`} items={menu} />
+        {onAdjust && (
+          <IconButton label={`Add or use ${item.name}`} onClick={() => onAdjust(item)} data-cy="stock-adjust">
+            <PlusCircle className="size-5" aria-hidden />
+          </IconButton>
+        )}
+        {menu.some(Boolean) && <Menu label={`Options for ${item.name}`} items={menu} />}
       </span>
     </li>
   )

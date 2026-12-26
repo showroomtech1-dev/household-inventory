@@ -60,6 +60,7 @@ export const mealDraftSchema = z.object({
   }),
 });
 export const listDraftSchema = z.object({ body: z.object({ text: trimmed(2, 4000) }) });
+export const unitHintSchema = z.object({ body: z.object({ name: trimmed(2, 120) }) });
 export const receiptDraftSchema = z.object({
   body: z.object({
     images: z
@@ -85,4 +86,5 @@ export type GrantInput = z.infer<typeof grantSchema>["body"];
 export type ListAccountsQuery = z.infer<typeof listAccountsSchema>["query"];
 export type MealDraftInput = z.infer<typeof mealDraftSchema>["body"];
 export type ListDraftInput = z.infer<typeof listDraftSchema>["body"];
+export type UnitHintInput = z.infer<typeof unitHintSchema>["body"];
 export type ReceiptDraftInput = z.infer<typeof receiptDraftSchema>["body"];

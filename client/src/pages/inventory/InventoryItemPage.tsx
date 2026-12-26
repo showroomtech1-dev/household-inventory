@@ -11,6 +11,7 @@ import { Menu } from "../../components/shared/Menu"
 import { Pagination } from "../../components/shared/Navigation"
 import { EmptyState, ErrorState, QueryState, Spinner } from "../../components/shared/States"
 import { useAuth } from "../../contexts/AuthContext"
+import { useCan } from "../../hooks/useCan"
 import { useInventoryHistory, useInventoryItem } from "../../hooks/useInventory"
 import { toListLine, useStockMenu } from "../../hooks/useStockMenu"
 import type { StockTransaction } from "../../types/inventory.types"
@@ -21,6 +22,7 @@ import { formatAmount, formatQuantity } from "../../utils/units"
 
 function HistoryRow({ entry }: { entry: StockTransaction }) {
   const { timeZone } = useAuth()
+  const can = useCan()
   const change = entry.quantityChange
   return (
     <li className="flex items-start justify-between gap-4 px-4 py-3">
@@ -32,7 +34,7 @@ function HistoryRow({ entry }: { entry: StockTransaction }) {
         {entry.note && <p className="text-sm break-words text-fg-muted">{entry.note}</p>}
         <p className="text-xs text-fg-subtle">
           {formatDateTime(entry.createdAt, timeZone)}
-          {entry.tripId && (
+          {entry.tripId && can("trip.read") && (
             <>
               {" · "}
               <Link to={`/history/${entry.tripId}`} className="text-link hover:underline">
@@ -57,7 +59,8 @@ export default function InventoryItemPage() {
   const { data: item, loading, error, refresh } = useInventoryItem(id)
   const history = useInventoryHistory(id)
   const [dialog, setDialog] = useState<"edit" | "remove" | "adjust" | null>(null)
-  const { menu, add } = useStockMenu({ edit: () => setDialog("edit"), remove: () => setDialog("remove") })
+  const can = useCan()
+  const { menu, add, manages } = useStockMenu({ edit: () => setDialog("edit"), remove: () => setDialog("remove") })
   const close = () => setDialog(null)
 
   if (loading) return <Spinner />
@@ -82,17 +85,21 @@ export default function InventoryItemPage() {
         }
         actions={
           <>
-            <Button variant="secondary" onClick={() => setDialog("adjust")} icon={<PackagePlus className="size-4.5" aria-hidden />} data-cy="item-adjust">
-              Add or use
-            </Button>
+            {manages && (
+              <Button variant="secondary" onClick={() => setDialog("adjust")} icon={<PackagePlus className="size-4.5" aria-hidden />} data-cy="item-adjust">
+                Add or use
+              </Button>
+            )}
             {!item.onList && (
               <Button loading={add.loading} onClick={() => add.run([toListLine(item)])} icon={<ListPlus className="size-4.5" aria-hidden />} data-cy="item-add-to-list">
                 Add to list
               </Button>
             )}
-            <span className="max-sm:!flex-none">
-              <Menu label="Item options" items={menu(item)} />
-            </span>
+            {menu(item).some(Boolean) && (
+              <span className="max-sm:!flex-none">
+                <Menu label="Item options" items={menu(item)} />
+              </span>
+            )}
           </>
         }
       />
@@ -109,7 +116,7 @@ export default function InventoryItemPage() {
             ...(item.note ? [{ label: "Note", value: item.note }] : []),
           ]}
         />
-        {last?.totalPrice != null && (
+        {last?.totalPrice != null && can("price.read") && (
           <ButtonLink to={`/prices/${item.itemId}`} variant="secondary" size="sm" className="mt-5" icon={<Tag className="size-4" aria-hidden />} data-cy="item-prices">
             Price history
           </ButtonLink>

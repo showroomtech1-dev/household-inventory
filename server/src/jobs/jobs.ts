@@ -1,4 +1,5 @@
 import { AuthCodeRepository } from "../modules/accounts/repositories/authCode.repository";
+import { InvitationRepository } from "../modules/accounts/repositories/invitation.repository";
 import { SessionRepository } from "../modules/accounts/repositories/session.repository";
 import { IdempotencyRepository } from "../modules/idempotency/repositories/idempotency.repository";
 import { InventoryService } from "../modules/inventory/services/inventory.service";
@@ -20,5 +21,6 @@ export async function runSlowTick(): Promise<void> {
     await IdempotencyRepository.Instance.purgeOld();
     await AuthCodeRepository.Instance.purgeOld();
     await SessionRepository.Instance.purgeOld();
+    await InvitationRepository.Instance.purgeOld();
   });
 }

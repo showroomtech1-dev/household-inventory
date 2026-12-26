@@ -1,3 +1,4 @@
+import { can } from "../../../config/permissions";
 import type { Actor } from "../../../shared/http/actor";
 import { todayIn } from "../../../shared/utils/dates";
 import { PriceService } from "../../prices/services/price.service";
@@ -25,7 +26,7 @@ export class InsightService {
       this.source.attention(householdId, MAX_SUGGESTIONS),
       this.source.regular(householdId, MIN_PURCHASES, 100),
       listId ? this.source.together(householdId, listId, MIN_TOGETHER, 100) : [],
-      this.prices.changes(actor, { since: daysAgo(today, 90), increasesOnly: true, limit: 5 }),
+      can(actor, "price.read") ? this.prices.changes(actor, { since: daysAgo(today, 90), increasesOnly: true, limit: 5 }) : [],
       this.source.tripCount(householdId),
     ]);
     return { items: combine([attention.map(fromAttention), regular.map((r) => fromRegular(r, today)), together.map(fromTogether)], MAX_SUGGESTIONS), priceIncreases, tripCount };

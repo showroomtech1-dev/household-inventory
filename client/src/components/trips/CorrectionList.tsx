@@ -5,7 +5,7 @@ import { formatMoney } from "../../utils/money"
 import { formatAmount } from "../../utils/units"
 import { RowList } from "../shared/Layout"
 
-const LABELS: Record<string, string> = { quantity: "Amount", unit: "Unit", totalPrice: "Total paid", voided: "On the trip", marketName: "Market", shoppedOn: "Date", notes: "Notes" }
+const LABELS: Record<string, string> = { itemName: "Item", description: "Description", quantity: "Amount", unit: "Unit", totalPrice: "Total paid", voided: "On the trip", marketName: "Market", shoppedOn: "Date", notes: "Notes" }
 
 function show(key: string, value: unknown, currency: string): string {
   if (key === "voided") return value ? "No" : "Yes"

@@ -119,6 +119,10 @@ export interface MealDraftDTO extends DraftMeta {
   suggestedFields: ("name" | "description" | "servings")[];
   followUpQuestions: string[];
 }
+export interface UnitHintDTO extends DraftMeta {
+  /** Ways the item is usually bought, most common first. Empty when there is nothing sensible to say. */
+  options: { quantity: number; unit: Unit; meaning: string }[];
+}
 export interface ListDraftDTO extends DraftMeta {
   items: (DraftItem & { suggested: boolean })[];
   unclear: string[];

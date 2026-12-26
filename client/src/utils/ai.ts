@@ -10,6 +10,7 @@ export const PROVIDER_LINKS: Record<AiProviderId, { keys: string; pricing: strin
 export const FEATURES: Record<AiFeature, { label: string; hint: string }> = {
   meal_draft: { label: "Describe a meal", hint: "Fills in a meal and its ingredients from a sentence." },
   list_draft: { label: "Type a whole list", hint: "Turns pasted or typed words into list items." },
+  unit_hint: { label: "Suggest how many", hint: "Says how an item is usually sold, such as 1 portion of meat." },
   receipt_draft: { label: "Read a receipt", hint: "Fills in a shopping trip from a photo. Needs a model that can see pictures." },
 }
 export const TIER_LABELS: Record<AiModelTier, string> = { capable: "Most capable", balanced: "Balanced", fast: "Fast and cheap" }

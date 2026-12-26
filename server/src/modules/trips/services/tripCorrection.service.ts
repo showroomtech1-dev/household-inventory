@@ -2,12 +2,15 @@ import type { Unit } from "../../../shared/domain/units";
 import { AppError } from "../../../shared/errors/AppError";
 import type { Actor } from "../../../shared/http/actor";
 import { runInTransaction, type Tx } from "../../../shared/repositories/transaction";
+import { CatalogueService } from "../../catalogue/services/catalogue.service";
 import { MarketService } from "../../markets/services/market.service";
 import { PriceService } from "../../prices/services/price.service";
 import { diff } from "../domain/corrections";
 import type { TripRecord } from "../dto/trip.dto";
 import { TripCorrectionRepository, TripItemRepository, TripRepository } from "../repositories/trip.repository";
-import type { CorrectTripItemInput, UpdateTripInput } from "../validators/trip.schema";
+import type { AddTripItemInput, CorrectTripItemInput, UpdateTripInput } from "../validators/trip.schema";
+
+const MAX_LINES = 200;
 
 /** Fixes mistakes in a recorded trip. The original values stay on the line and every change is logged. */
 export class TripCorrectionService {
@@ -17,6 +20,7 @@ export class TripCorrectionService {
     private readonly items = TripItemRepository.Instance,
     private readonly corrections = TripCorrectionRepository.Instance,
     private readonly markets = MarketService.Instance,
+    private readonly catalogue = CatalogueService.Instance,
     private readonly prices = PriceService.Instance,
   ) {}
 
@@ -39,19 +43,37 @@ export class TripCorrectionService {
     });
   }
 
+  /** Something bought but left out when the trip was saved. It waits to be confirmed as brought home, like the rest. */
+  async addItem(actor: Actor, tripId: string, input: AddTripItemInput): Promise<{ id: string }> {
+    return runInTransaction(async (tx) => {
+      const trip = await this.locked(actor, tripId, tx);
+      if ((await this.items.allFor(tripId, tx)).length >= MAX_LINES) throw AppError.unprocessable(`A trip can hold ${MAX_LINES} items at most`);
+      const [item] = await this.catalogue.resolve(actor, [input], tx);
+      const lines = await this.items.addLines(tripId, [{ itemId: item.id, itemName: item.name, description: input.description, quantity: input.quantity, unit: input.unit, totalPrice: input.totalPrice ?? null }], tx);
+      await this.corrections.append({ tripId, tripItemId: lines[0].id, before: { voided: true }, after: { voided: false }, reason: "Added after the trip was saved", createdBy: actor.id }, tx);
+      await this.prices.record(trip, lines, tx);
+      return { id: lines[0].id };
+    });
+  }
+
   async correctItem(actor: Actor, tripId: string, itemId: string, input: CorrectTripItemInput): Promise<void> {
     await runInTransaction(async (tx) => {
       const trip = await this.locked(actor, tripId, tx);
       const [line] = await this.items.allFor(tripId, tx, [itemId]);
       if (!line) throw AppError.notFound("That item isn't part of this trip");
-      const current = { quantity: line.quantity, unit: line.unit, totalPrice: line.totalPrice, voided: Boolean(line.voidedAt) };
-      const change = diff(current, { quantity: input.quantity, unit: input.unit as Unit | undefined, totalPrice: input.totalPrice, voided: input.voided });
+      const [item] = input.item ? await this.catalogue.resolve(actor, [{ ...input.item, unit: input.unit ?? line.unit }], tx) : [];
+      const swapped = item && item.id !== line.itemId ? item : undefined;
+      if (swapped && line.stockedAt) throw AppError.conflict(`${line.itemName} is already in your household stock, so it can't become another item`);
+      const current = { itemId: line.itemId, itemName: line.itemName, description: line.description, quantity: line.quantity, unit: line.unit, totalPrice: line.totalPrice, voided: Boolean(line.voidedAt) };
+      const change = diff(current, { itemId: swapped?.id, itemName: swapped?.name, description: input.description, quantity: input.quantity, unit: input.unit as Unit | undefined, totalPrice: input.totalPrice, voided: input.voided });
       if (!change) return;
       const { voided, ...values } = change.after;
-      const update = { ...values, ...(voided === undefined ? {} : { voidedAt: voided ? new Date() : null }), ...(Object.keys(values).length ? { correctedAt: new Date() } : {}) };
+      // The first amounts are shown beside the new ones only when an amount changed. A swapped item is in the log.
+      const amounts = values.quantity !== undefined || values.unit !== undefined || values.totalPrice !== undefined;
+      const update = { ...values, ...(voided === undefined ? {} : { voidedAt: voided ? new Date() : null }), ...(amounts ? { correctedAt: new Date() } : {}) };
       await this.items.updateLine(itemId, update, tx);
       await this.corrections.append({ tripId, tripItemId: itemId, ...change, reason: input.reason ?? null, createdBy: actor.id }, tx);
-      await this.prices.rerecord(trip, [{ ...line, ...update }], tx);
+      if (amounts || swapped || voided !== undefined) await this.prices.rerecord(trip, [{ ...line, ...update }], tx);
     });
   }
 }

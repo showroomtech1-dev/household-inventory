@@ -8,21 +8,25 @@ import { Button, ButtonLink } from "../shared/Button"
 import { ProgressBar } from "../shared/Display"
 
 /** The list being worked on now, with the way into Market Mode. */
-export function CurrentList({ list, pending, onCreate }: { list: ShoppingListSummary | null; pending: number; onCreate: () => void }) {
+export function CurrentList({ list, pending, onCreate }: { list: ShoppingListSummary | null; pending: number; /** Left out for someone who can't start a list. */ onCreate?: () => void }) {
   const { currency, timeZone } = useAuth()
   if (!list)
     return (
       <div className="rounded-3xl bg-deep p-6 text-on-deep sm:p-7">
         <h2 className="font-display text-2xl font-semibold">No shopping list yet</h2>
-        <p className="mt-1.5 max-w-md text-sm text-on-deep-muted">Start one here, or choose the meals you want to cook and let their ingredients fill it.</p>
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          <Button variant="accent" onClick={onCreate} icon={<Plus className="size-4.5" aria-hidden />} data-cy="dashboard-create-list">
-            Create a list
-          </Button>
-          <ButtonLink to="/meals" className="bg-deep-raised text-on-deep hover:bg-deep-raised/70">
-            Plan from meals
-          </ButtonLink>
-        </div>
+        <p className="mt-1.5 max-w-md text-sm text-on-deep-muted">
+          {onCreate ? "Start one here, or choose the meals you want to cook and let their ingredients fill it." : "An owner or manager can start one. Adding something from household stock starts one too."}
+        </p>
+        {onCreate && (
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Button variant="accent" onClick={onCreate} icon={<Plus className="size-4.5" aria-hidden />} data-cy="dashboard-create-list">
+              Create a list
+            </Button>
+            <ButtonLink to="/meals" className="bg-deep-raised text-on-deep hover:bg-deep-raised/70">
+              Plan from meals
+            </ButtonLink>
+          </div>
+        )}
       </div>
     )
   const left = list.itemCount - list.purchasedCount

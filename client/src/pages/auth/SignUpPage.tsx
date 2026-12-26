@@ -19,8 +19,9 @@ type Values = z.infer<typeof schema>
 export default function SignUpPage() {
   const { register: create } = useSignIn()
   const { state } = useLocation()
-  const [verifying, setVerifying] = useState<string | null>((state as { verify?: string } | null)?.verify ?? null)
-  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { fullName: "", email: "", password: "" } })
+  const from = state as { verify?: string; email?: string } | null
+  const [verifying, setVerifying] = useState<string | null>(from?.verify ?? null)
+  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { fullName: "", email: from?.email ?? "", password: "" } })
   const { errors } = formState
 
   if (verifying)
@@ -32,7 +33,7 @@ export default function SignUpPage() {
   const submit = handleSubmit((v) => create.run(v, { onSuccess: (r) => setVerifying(r.email) }))
   return (
     <AuthLayout
-      title="Create your household"
+      title={from?.email ? "Create your account" : "Create your household"}
       subtitle="Track what's at home, plan the shopping, and see how prices move."
       footer={
         <>

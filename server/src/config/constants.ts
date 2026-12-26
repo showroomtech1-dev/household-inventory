@@ -2,6 +2,7 @@ export const APP_NAME = "HomeStock";
 export const PAGINATION = { defaultLimit: 20, maxLimit: 100 } as const;
 export const AUTH_CACHE_TTL_MS = 60_000;
 export const OTP = { digits: 6, maxAttempts: 5 } as const;
+export const HOUSEHOLD = { maxPeople: 20, inviteDays: 7 } as const;
 export const DEFAULT_TIME_ZONE = "Africa/Lagos";
 export const DEFAULT_CURRENCY = "NGN";
 export const IDEMPOTENCY_TTL_HOURS = 24;

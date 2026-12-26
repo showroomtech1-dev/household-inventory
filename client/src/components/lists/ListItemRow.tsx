@@ -30,12 +30,14 @@ interface Props {
   item: ShoppingListItem
   currency: string
   readOnly?: boolean
+  /** Editing and removing. Ticking and pricing are open to everyone. */
+  editable: boolean
   onTick: (item: ShoppingListItem, purchased: boolean) => void
   onPrice: (item: ShoppingListItem) => void
   onEdit: (item: ShoppingListItem) => void
   onRemove: (item: ShoppingListItem) => void
 }
-export const ListItemRow = memo(({ item, currency, readOnly, onTick, onPrice, onEdit, onRemove }: Props) => {
+export const ListItemRow = memo(({ item, currency, readOnly, editable, onTick, onPrice, onEdit, onRemove }: Props) => {
   const bought = item.purchasedAt !== null
   const quantity = bought ? formatQuantity(item.purchasedQuantity ?? item.quantity, item.purchasedUnit ?? item.unit) : formatQuantity(item.quantity, item.unit)
   const last = item.lastPurchase
@@ -66,7 +68,7 @@ export const ListItemRow = memo(({ item, currency, readOnly, onTick, onPrice, on
           {item.totalPrice === null ? (readOnly ? "No price" : "Add price") : formatMoney(item.totalPrice, currency)}
         </button>
       )}
-      {!readOnly && (
+      {!readOnly && editable && (
         <Menu
           label={`Options for ${item.name}`}
           items={[

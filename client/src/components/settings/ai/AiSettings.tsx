@@ -10,7 +10,7 @@ export function AiSettings() {
   return (
     <div className="space-y-9">
       <p className="text-sm text-fg-muted">
-        AI can help with three things:{" "}
+        AI can help with these:{" "}
         {Object.values(FEATURES)
           .map((f) => f.label.toLowerCase())
           .join(", ")}

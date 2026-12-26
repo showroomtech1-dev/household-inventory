@@ -62,7 +62,7 @@ export class TripItemRepository extends BaseRepository<ShoppingTripItem> {
 
   forTrip(tripId: string): Promise<TripItemDTO[]> {
     return this.sql(
-      `SELECT ti.id, ti.item_id AS "itemId", ti.item_name AS name, ti.quantity::float8 AS quantity, ti.unit, round(ti.total_price / ti.quantity, 2)::float8 AS "unitPrice", ti.total_price::float8 AS "totalPrice",
+      `SELECT ti.id, ti.item_id AS "itemId", ti.item_name AS name, ti.description, ti.quantity::float8 AS quantity, ti.unit, round(ti.total_price / ti.quantity, 2)::float8 AS "unitPrice", ti.total_price::float8 AS "totalPrice",
               CASE WHEN ti.corrected_at IS NOT NULL THEN json_build_object('quantity', ti.original_quantity, 'unit', ti.original_unit, 'totalPrice', ti.original_total_price) END AS original,
               ti.voided_at AS "voidedAt", ti.stocked_at AS "stockedAt", inv.unit AS "stockUnit"
          FROM shopping_trip_items ti JOIN shopping_trips t ON t.id = ti.trip_id
@@ -84,7 +84,7 @@ export class TripItemRepository extends BaseRepository<ShoppingTripItem> {
     return this.repo(tx).find({ where: { tripId, ...(ids ? { id: In(ids) } : {}) }, take: 300 }) as unknown as Promise<TripItemRecord[]>;
   }
 
-  updateLine(id: string, data: Partial<Pick<TripItemRecord, "quantity" | "unit" | "totalPrice" | "voidedAt" | "stockedAt">> & { correctedAt?: Date }, tx: Tx): Promise<void> {
+  updateLine(id: string, data: Partial<Pick<TripItemRecord, "itemId" | "itemName" | "description" | "quantity" | "unit" | "totalPrice" | "voidedAt" | "stockedAt">> & { correctedAt?: Date }, tx: Tx): Promise<void> {
     return this.update(id, data, tx);
   }
 }

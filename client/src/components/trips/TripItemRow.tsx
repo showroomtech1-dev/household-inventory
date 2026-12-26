@@ -18,6 +18,7 @@ export const TripItemRow = memo(({ item, currency, onCorrect }: Props) => {
     <li className="flex items-start gap-2 py-3 pr-2 pl-4" data-cy="trip-item">
       <div className="min-w-0 flex-1">
         <p className={cn("font-semibold break-words text-fg", voided && "text-fg-muted line-through")}>{item.name}</p>
+        {item.description && <p className="text-sm break-words text-fg-muted">{item.description}</p>}
         <p className="text-sm text-fg-muted">
           {formatQuantity(item.quantity, item.unit)}
           {item.unitPrice !== null && item.quantity !== 1 && `, ${formatMoney(item.unitPrice, currency)} per ${item.unit}`}

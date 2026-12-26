@@ -19,6 +19,7 @@ export interface TripItem {
   id: Id
   itemId: Id
   name: string
+  description: string | null
   quantity: number
   unit: Unit
   unitPrice: number | null
@@ -48,7 +49,7 @@ export interface CreateTripInput {
   marketId: Id
   shoppedOn: ISODay
   notes?: string | null
-  items: (ItemRef & { quantity: number; unit: Unit; totalPrice?: number | null })[]
+  items: (ItemRef & { description?: string | null; quantity: number; unit: Unit; totalPrice?: number | null })[]
 }
 export interface UpdateTripInput {
   marketId?: Id
@@ -56,7 +57,11 @@ export interface UpdateTripInput {
   notes?: string | null
   reason?: string | null
 }
+export type AddTripItemInput = CreateTripInput["items"][number]
 export interface CorrectTripItemInput {
+  /** Swaps the line to another item. */
+  item?: ItemRef
+  description?: string | null
   quantity?: number
   unit?: Unit
   totalPrice?: number | null

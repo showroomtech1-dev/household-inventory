@@ -1,7 +1,10 @@
 import { BaseRepository } from "../../../shared/repositories/baseRepository";
 import type { Tx } from "../../../shared/repositories/transaction";
+import type { HouseholdRole } from "../../../config/permissions";
 import type { MeDTO, UserRecord } from "../dto/account.dto";
 import { User } from "../entities/user.entity";
+
+type StoredMe = Omit<MeDTO, "isAdmin" | "permissions">;
 
 export class UserRepository extends BaseRepository<User> {
   static Instance = new UserRepository();
@@ -32,25 +35,28 @@ export class UserRepository extends BaseRepository<User> {
     return row?.sampleHouseholdId ?? null;
   }
 
-  /** The person behind a live session (user_sessions primary key). */
-  async findBySession(sessionId: string): Promise<UserRecord | null> {
-    const [row] = await this.sql<UserRecord>(
+  /** The person behind a live session (user_sessions primary key), with their role in the household they are in. */
+  async findBySession(sessionId: string): Promise<(UserRecord & { role: HouseholdRole }) | null> {
+    const [row] = await this.sql<UserRecord & { role: HouseholdRole }>(
       `SELECT u.id, u.email, u.full_name AS "fullName", u.household_id AS "householdId", u.sample_household_id AS "sampleHouseholdId",
-              u.viewing_sample AS "viewingSample", u.time_zone AS "timeZone", u.status
+              u.viewing_sample AS "viewingSample", u.time_zone AS "timeZone", u.status, m.role
          FROM user_sessions s JOIN users u ON u.id = s.user_id AND u.deleted_at IS NULL
+         JOIN household_members m ON m.user_id = u.id AND m.household_id = u.household_id
         WHERE s.id = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`,
       [sessionId],
     );
     return row ?? null;
   }
 
-  async me(id: string, householdId: string): Promise<Omit<MeDTO, "isAdmin"> | null> {
-    const [row] = await this.sql<Omit<MeDTO, "isAdmin">>(
+  /** Null unless the person is in that household, or it is their own sample. */
+  async me(id: string, householdId: string): Promise<StoredMe | null> {
+    const [row] = await this.sql<StoredMe>(
       `SELECT u.id, u.email, u.full_name AS "fullName", u.avatar_url AS "avatarUrl", u.time_zone AS "timeZone", u.stale_list_days AS "staleListDays",
               u.password_hash IS NOT NULL AS "hasPassword", u.viewing_sample AS "viewingSample", u.sample_household_id IS NOT NULL AS "hasSample",
-              json_build_object('id', h.id, 'name', h.name, 'currency', h.currency) AS household
-         FROM users u JOIN households h ON h.id = $2
-        WHERE u.id = $1 AND u.deleted_at IS NULL`,
+              json_build_object('id', h.id, 'name', h.name, 'currency', h.currency) AS household,
+              COALESCE(m.role, 'owner') AS role
+         FROM users u JOIN households h ON h.id = $2 LEFT JOIN household_members m ON m.user_id = u.id AND m.household_id = h.id
+        WHERE u.id = $1 AND u.deleted_at IS NULL AND (m.id IS NOT NULL OR (h.is_sample AND u.sample_household_id = h.id))`,
       [id, householdId],
     );
     return row ?? null;

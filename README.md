@@ -28,9 +28,13 @@ Settings live in `server/.env` and `client/.env`. The `.env.example` beside each
 | `npm run typecheck`, `npm run lint`, `npm run format:check` | The checks to pass before pushing |
 | `npm --workspace server run email:test -- you@example.com` | Sends one real test email |
 
+## Sharing a household
+
+Open **Settings > Household** and choose **Invite**. Enter the person's email and pick a role: a **Manager** runs lists, stock, meals and trips, and a **Helper** adds to lists and shops from them. Only an **Owner** can invite people or change roles. If the email doesn't arrive, copy the link and send it yourself. [docs/design.md](docs/design.md) lists what each role can do.
+
 ## AI help
 
-AI can fill in a meal from a sentence, split a pasted list into items, and read a receipt photo into a shopping trip. It only fills in forms: nothing is saved until the person saves it. Without a key, everything else works as usual.
+AI can fill in a meal from a sentence, split a pasted list into items, read a receipt photo into a shopping trip, and suggest how an item is usually sold (1 portion of meat, 2 derica of rice). It only fills in forms: nothing is saved until the person saves it. Without a key, everything else works as usual.
 
 1. Set `AI_KEYS_SECRET` and `PLATFORM_ADMIN_EMAILS` in `server/.env`.
 2. Sign in with one of those emails and open **Settings > AI**.

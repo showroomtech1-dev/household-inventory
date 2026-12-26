@@ -1,11 +1,14 @@
-import { PackageCheck } from "lucide-react"
+import { PackageCheck, Pencil, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { Button, ButtonLink } from "../../components/shared/Button"
+import { Button, ButtonLink, IconButton } from "../../components/shared/Button"
 import { Checkbox, Input } from "../../components/shared/Field"
 import { Page, PageHeader, RowList, StickyActions } from "../../components/shared/Layout"
+import { ConfirmDialog } from "../../components/shared/Modal"
 import { UnitSelect } from "../../components/shared/Pickers"
 import { EmptyState, ErrorState, Spinner } from "../../components/shared/States"
+import { AddTripItemDialog } from "../../components/trips/AddTripItemDialog"
+import { CorrectItemDialog } from "../../components/trips/CorrectItemDialog"
 import { useTrip, useTripActions } from "../../hooks/useTrips"
 import type { Trip, TripItem } from "../../types/trip.types"
 import { amountField } from "../../utils/formSchemas"
@@ -21,11 +24,39 @@ interface Choice {
 const needsUnit = (i: TripItem) => i.stockUnit !== null && !compatible(i.unit, i.stockUnit)
 const initial = (i: TripItem): Choice => (needsUnit(i) ? { home: true, quantity: "", unit: i.stockUnit! } : { home: true, quantity: String(i.quantity), unit: i.unit })
 
-function Row({ item, choice, error, onChange }: { item: TripItem; choice: Choice; error?: string; onChange: (c: Choice) => void }) {
+interface RowProps {
+  item: TripItem
+  choice: Choice
+  error?: string
+  onChange: (c: Choice) => void
+  onEdit: () => void
+  onRemove: () => void
+}
+function Row({ item, choice, error, onChange, onEdit, onRemove }: RowProps) {
   return (
     <li className="px-4 py-3.5" data-cy="bring-home-row">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <Checkbox label={item.name} hint={`Bought ${formatQuantity(item.quantity, item.unit)}`} checked={choice.home} onChange={(e) => onChange({ ...choice, home: e.target.checked })} className="flex-1 basis-48" data-cy="bring-home-tick" />
+        <Checkbox
+          label={item.name}
+          hint={
+            <>
+              Bought {formatQuantity(item.quantity, item.unit)}
+              {item.description && <span className="block break-words">{item.description}</span>}
+            </>
+          }
+          checked={choice.home}
+          onChange={(e) => onChange({ ...choice, home: e.target.checked })}
+          className="flex-1 basis-44"
+          data-cy="bring-home-tick"
+        />
+        <div className="-mt-1.5 -mr-2 flex sm:order-last sm:mt-0.5">
+          <IconButton label={`Edit ${item.name}`} onClick={onEdit} data-cy="bring-home-edit">
+            <Pencil className="size-4.5" aria-hidden />
+          </IconButton>
+          <IconButton label={`Remove ${item.name}`} onClick={onRemove} data-cy="bring-home-remove">
+            <Trash2 className="size-4.5" aria-hidden />
+          </IconButton>
+        </div>
         {choice.home && (
           <div className="ml-9 w-full sm:ml-0 sm:w-60">
             <div className="grid grid-cols-2 gap-2">
@@ -53,40 +84,84 @@ function Row({ item, choice, error, onChange }: { item: TripItem; choice: Choice
 
 function Confirm({ trip }: { trip: Trip }) {
   const navigate = useNavigate()
-  const { stock } = useTripActions(trip.id)
+  const { stock, removeItem } = useTripActions(trip.id)
   const waiting = trip.items.filter((i) => !i.voidedAt && !i.stockedAt)
-  const [choices, setChoices] = useState<Record<string, Choice>>(() => Object.fromEntries(waiting.map((i) => [i.id, initial(i)])))
+  /** Only what was changed here. Everything else follows the trip, including items added or edited just now. */
+  const [changed, setChanged] = useState<Record<string, Choice>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const home = waiting.filter((i) => choices[i.id]?.home)
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<TripItem | null>(null)
+  const [removing, setRemoving] = useState<TripItem | null>(null)
+  const choiceFor = (i: TripItem) => changed[i.id] ?? initial(i)
+  const home = waiting.filter((i) => choiceFor(i).home)
   const done = () => void navigate(`/history/${trip.id}`, { replace: true })
+  /** A corrected item starts again from its new amount. */
+  const forget = (id: string) => {
+    const without = <T,>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id))
+    setChanged(without)
+    setErrors(without)
+  }
 
-  if (!waiting.length)
-    return <EmptyState icon={<PackageCheck aria-hidden />} title="All in your household stock" message="Everything from this trip has been confirmed." action={<ButtonLink to={`/history/${trip.id}`}>View the trip</ButtonLink>} />
   const save = () => {
     const found: Record<string, string> = {}
     const items = home.map((i) => {
-      const parsed = amountField.safeParse(choices[i.id].quantity)
+      const { quantity, unit } = choiceFor(i)
+      const parsed = amountField.safeParse(quantity)
       if (!parsed.success) found[i.id] = parsed.error.issues[0].message
-      return { tripItemId: i.id, quantity: parsed.data ?? 0, unit: choices[i.id].unit }
+      return { tripItemId: i.id, quantity: parsed.data ?? 0, unit }
     })
     setErrors(found)
     if (!Object.keys(found).length) stock.run({ items }, { onSuccess: done })
   }
+  const addButton = (
+    <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setAdding(true)} icon={<Plus className="size-4.5" aria-hidden />} data-cy="bring-home-add">
+      Add another item
+    </Button>
+  )
   return (
     <>
-      <RowList aria-label="Items bought">
-        {waiting.map((i) => (
-          <Row key={i.id} item={i} choice={choices[i.id] ?? initial(i)} error={errors[i.id]} onChange={(c) => setChoices((all) => ({ ...all, [i.id]: c }))} />
-        ))}
-      </RowList>
-      <StickyActions>
-        <Button variant="secondary" onClick={done} data-cy="bring-home-later">
-          Not now
-        </Button>
-        <Button loading={stock.loading} disabled={!home.length} onClick={save} data-cy="bring-home-save">
-          Add {plural(home.length, "item")} to stock
-        </Button>
-      </StickyActions>
+      {waiting.length ? (
+        <>
+          <RowList aria-label="Items bought">
+            {waiting.map((i) => (
+              <Row key={i.id} item={i} choice={choiceFor(i)} error={errors[i.id]} onChange={(c) => setChanged((all) => ({ ...all, [i.id]: c }))} onEdit={() => setEditing(i)} onRemove={() => setRemoving(i)} />
+            ))}
+          </RowList>
+          <div className="mt-3">{addButton}</div>
+          <StickyActions>
+            <Button variant="secondary" onClick={done} data-cy="bring-home-later">
+              Not now
+            </Button>
+            <Button loading={stock.loading} disabled={!home.length} onClick={save} data-cy="bring-home-save">
+              Add {plural(home.length, "item")} to stock
+            </Button>
+          </StickyActions>
+        </>
+      ) : (
+        <EmptyState
+          icon={<PackageCheck aria-hidden />}
+          title={trip.itemCount ? "All in your household stock" : "Nothing left on this trip"}
+          message={trip.itemCount ? "Everything from this trip has been confirmed." : "Every item was taken off. Add what you bought, or go back to the trip."}
+          action={
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {addButton}
+              <ButtonLink to={`/history/${trip.id}`}>View the trip</ButtonLink>
+            </div>
+          }
+        />
+      )}
+      <AddTripItemDialog tripId={trip.id} currency={trip.currency} open={adding} onClose={() => setAdding(false)} />
+      <CorrectItemDialog tripId={trip.id} currency={trip.currency} item={editing} onClose={() => setEditing(null)} onSaved={forget} />
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Remove ${removing?.name ?? "item"}?`}
+        message="Use this if you didn't buy it. It stops counting in what you spent, and stays crossed out on the trip. If you bought it but it didn't get home, untick it instead."
+        confirmLabel="Remove"
+        destructive
+        loading={removeItem.loading}
+        onConfirm={() => removing && removeItem.run(removing.id, { onSuccess: () => setRemoving(null) })}
+        onCancel={() => setRemoving(null)}
+      />
     </>
   )
 }
@@ -98,7 +173,11 @@ export default function BringHomePage() {
   if (loading) return <Spinner />
   return (
     <Page narrow>
-      <PageHeader back={{ to: `/history/${id}`, label: "Shopping trip" }} title="What reached home?" description="Your trip is saved. Untick anything that didn't make it home, and change amounts if some was shared or lost." />
+      <PageHeader
+        back={{ to: `/history/${id}`, label: "Shopping trip" }}
+        title="What reached home?"
+        description="Your trip is saved. Untick anything that didn't make it home, and change amounts if some was shared or lost. You can also edit, remove or add items."
+      />
       {trip ? <Confirm trip={trip} /> : <ErrorState message={error ?? "This trip doesn't exist."} onRetry={refresh} />}
     </Page>
   )

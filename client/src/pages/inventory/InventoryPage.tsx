@@ -32,13 +32,13 @@ export default function InventoryPage() {
   const debounced = useDebounce(search)
   const stock = useInventory({ status, categoryId: categoryId || undefined, search: debounced || undefined })
   const summary = useInventorySummary().data
-  const { menu, add } = useStockMenu({ edit: (item) => setDialog({ kind: "edit", item }), remove: (item) => setDialog({ kind: "remove", item }) })
+  const { menu, add, manages } = useStockMenu({ edit: (item) => setDialog({ kind: "edit", item }), remove: (item) => setDialog({ kind: "remove", item }) })
   const close = () => setDialog(null)
   const of = (kind: "edit" | "remove" | "adjust") => (dialog?.kind === kind ? dialog.item : null)
   const filtered = Boolean(status || categoryId || debounced)
   const needed = stock.items.filter((i) => i.status !== "in_stock" && !i.onList)
   const counts: Record<StockStatus, number | undefined> = { in_stock: summary?.inStock, running_low: summary?.runningLow, finished: summary?.finished }
-  const addButton = (
+  const addButton = manages && (
     <Button onClick={() => setDialog({ kind: "add" })} icon={<Plus className="size-4.5" aria-hidden />} data-cy="add-stock">
       Add item
     </Button>
@@ -77,7 +77,12 @@ export default function InventoryPage() {
           filtered ? (
             <EmptyState icon={<Package aria-hidden />} title="Nothing matches" message={status === "finished" && !search && !categoryId ? "Nothing has finished. Good news." : "Try another word, category or stock level."} />
           ) : (
-            <EmptyState icon={<Package aria-hidden />} title="Nothing tracked yet" message="Add what you keep at home, such as rice, oil or soap, and set the level where you'd want to buy more." action={addButton} />
+            <EmptyState
+              icon={<Package aria-hidden />}
+              title="Nothing tracked yet"
+              message={manages ? "Add what you keep at home, such as rice, oil or soap, and set the level where you'd want to buy more." : "An owner or manager can add what you keep at home."}
+              action={addButton}
+            />
           )
         }
       >
@@ -88,7 +93,7 @@ export default function InventoryPage() {
               item={i}
               menu={menu(i)}
               adding={add.variables?.length === 1 && add.variables[0].itemId === i.itemId}
-              onAdjust={(item) => setDialog({ kind: "adjust", item })}
+              onAdjust={manages ? (item) => setDialog({ kind: "adjust", item }) : undefined}
               onAddToList={(item) => add.run([toListLine(item)])}
             />
           ))}

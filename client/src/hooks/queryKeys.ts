@@ -1,7 +1,7 @@
 import type { QueryKey } from "@tanstack/react-query"
 
 /** What each kind of change can alter on screen, so every mutation refreshes the same places. */
-export const AFFECTS: Record<"list" | "stock" | "trip" | "meal" | "market" | "category" | "notification" | "reminder" | "ai", QueryKey[]> = {
+export const AFFECTS: Record<"list" | "stock" | "trip" | "meal" | "market" | "category" | "notification" | "reminder" | "ai" | "member", QueryKey[]> = {
   list: [["lists"], ["list"], ["dashboard"], ["suggestions"], ["inventory"], ["items"]],
   stock: [["inventory"], ["items"], ["list"], ["meal-plan"], ["dashboard"], ["suggestions"], ["notifications"]],
   trip: [["trips"], ["trip"], ["lists"], ["list"], ["inventory"], ["items"], ["prices"], ["reports"], ["markets"], ["dashboard"], ["suggestions"], ["notifications"], ["meal-plan"]],
@@ -11,4 +11,5 @@ export const AFFECTS: Record<"list" | "stock" | "trip" | "meal" | "market" | "ca
   notification: [["notifications"]],
   reminder: [["reminders"], ["dashboard"]],
   ai: [["ai"]],
+  member: [["members"], ["households"]],
 }

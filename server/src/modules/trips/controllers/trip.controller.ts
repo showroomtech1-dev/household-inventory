@@ -34,6 +34,10 @@ export class TripController {
     await TripCorrectionService.Instance.updateTrip(authUser(req), params.id, body);
     res.json(ApiResponse.ok("Trip corrected", null));
   }
+  static async addItem(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.addTripItemSchema);
+    res.status(201).json(ApiResponse.created("Item added", await TripCorrectionService.Instance.addItem(authUser(req), params.id, body)));
+  }
   static async correctItem(req: Request, res: Response): Promise<void> {
     const { params, body } = input(req, s.correctTripItemSchema);
     await TripCorrectionService.Instance.correctItem(authUser(req), params.id, params.itemId, body);

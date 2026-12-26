@@ -1,5 +1,5 @@
 /** Every tag any prompt uses. User text can't open or close one of these. */
-const PROMPT_TAGS = ["description", "answers", "current_form", "known_items", "typed_list", "markets", "today", "not_visible_to_you", "task"] as const;
+const PROMPT_TAGS = ["description", "answers", "current_form", "known_items", "typed_list", "item_name", "markets", "today", "not_visible_to_you", "task"] as const;
 export type PromptTag = (typeof PROMPT_TAGS)[number];
 const TAG = new RegExp(`<\\/?(${PROMPT_TAGS.join("|")})\\b`, "gi");
 

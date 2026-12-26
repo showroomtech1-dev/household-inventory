@@ -1,5 +1,5 @@
 /** Every AI feature. The id is its key in the usage log and in per-feature model choices. Mirrored in client/src/types/ai.types.ts. */
-export const AI_FEATURES = ["meal_draft", "list_draft", "receipt_draft"] as const;
+export const AI_FEATURES = ["meal_draft", "list_draft", "receipt_draft", "unit_hint"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 /** platform: the keys of whoever runs HomeStock, shared by everyone. own: a person's own keys. */

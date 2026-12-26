@@ -59,7 +59,7 @@ export function mergeMeal<V extends MealValues>(typed: V, draft: MealDraft, earl
 interface TripValues {
   marketId: string
   shoppedOn: string
-  items: (Row & { totalPrice: string })[]
+  items: (Row & { description: string; totalPrice: string })[]
 }
 /** A receipt lists each purchase, so its lines are added after the typed ones and the same item may appear twice. */
 export function mergeReceipt<V extends TripValues>(typed: V, draft: ReceiptDraft): { values: V; marks: AiMarks } {
@@ -73,7 +73,7 @@ export function mergeReceipt<V extends TripValues>(typed: V, draft: ReceiptDraft
     values[field] = value
     mark(marks, field, typed[field], value, false)
   }
-  const read = draft.items.map((i) => ({ item: { itemId: i.itemId ?? undefined, name: i.name }, quantity: asText(i.quantity), unit: i.unit, totalPrice: asText(i.totalPrice) }))
+  const read = draft.items.map((i) => ({ item: { itemId: i.itemId ?? undefined, name: i.name }, description: "", quantity: asText(i.quantity), unit: i.unit, totalPrice: asText(i.totalPrice) }))
   read.forEach((r, i) => mark(marks, rowKey(r), undefined, rowValue(r), draft.items[i].suggested))
   values.items = [...typed.items.filter((r) => r.item.name.trim() || r.totalPrice.trim()), ...read].slice(0, 200)
   return { values, marks }

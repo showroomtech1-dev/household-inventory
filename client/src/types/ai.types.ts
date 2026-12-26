@@ -3,7 +3,7 @@ import type { Id, ISODateTime, ISODay } from "./api.types"
 
 /** Mirrors server/src/modules/ai/dto/ai.dto.ts and domain/features.ts. */
 export type AiProviderId = "anthropic" | "openai" | "gemini" | "ollama"
-export type AiFeature = "meal_draft" | "list_draft" | "receipt_draft"
+export type AiFeature = "meal_draft" | "list_draft" | "receipt_draft" | "unit_hint"
 /** platform: shared keys from whoever runs HomeStock. own: a person's own keys. */
 export type AiKeyScope = "platform" | "own"
 export type AiModelTier = "capable" | "balanced" | "fast"
@@ -115,6 +115,14 @@ export interface MealDraft extends DraftMeta {
 export interface ListDraft extends DraftMeta {
   items: DraftItem[]
   unclear: string[]
+}
+export interface UnitOption {
+  quantity: number
+  unit: Unit
+  meaning: string
+}
+export interface UnitHint extends DraftMeta {
+  options: UnitOption[]
 }
 export interface PhotoInput {
   mimeType: string

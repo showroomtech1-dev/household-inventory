@@ -22,12 +22,31 @@ interface AuthValue {
 }
 const AuthContext = createContext<AuthValue | null>(null)
 
+/** Everything cached was fetched for one household and role. A change in either makes the rest out of date. */
+export const scopeOf = (me: Me) => `${me.household.id}:${me.role}`
+
 const SIGN_OUT_WAIT_MS = 1200
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [hasSession, setHasSession] = useState(() => sessionStore.get() !== null)
-  const query = useQuery({ queryKey: ["me"], queryFn: async () => unwrap(await AccountEndpoints.me()), enabled: hasSession, staleTime: 5 * 60_000 })
+  const dropIfMoved = useCallback(
+    (me: Me) => {
+      const before = queryClient.getQueryData<Me>(["me"])
+      if (before && scopeOf(before) !== scopeOf(me)) queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" })
+    },
+    [queryClient],
+  )
+  const query = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const me = unwrap(await AccountEndpoints.me())
+      dropIfMoved(me)
+      return me
+    },
+    enabled: hasSession,
+    staleTime: 60_000,
+  })
   const { refetch } = query
 
   useEffect(
@@ -59,11 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
   const setMe = useCallback(
     (me: Me) => {
-      const before = queryClient.getQueryData<Me>(["me"])
+      dropIfMoved(me)
       queryClient.setQueryData(["me"], me)
-      if (before?.household.id !== me.household.id) queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" })
     },
-    [queryClient],
+    [queryClient, dropIfMoved],
   )
 
   const me = hasSession ? (query.data ?? null) : null

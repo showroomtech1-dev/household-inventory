@@ -6,6 +6,7 @@ import pinoHttp from "pino-http";
 import { env } from "./config/env";
 import { logger } from "./infrastructure/logger/logger";
 import { accountRoutes, publicAuthRoutes } from "./modules/accounts/routes/account.routes";
+import { memberRoutes, publicInvitationRoutes } from "./modules/accounts/routes/member.routes";
 import { aiRoutes, PHOTO_PATH } from "./modules/ai/routes/ai.routes";
 import { catalogueRoutes } from "./modules/catalogue/routes/catalogue.routes";
 import { dashboardRoutes } from "./modules/dashboard/routes/dashboard.routes";
@@ -48,8 +49,9 @@ export function createApp(): Express {
   app.use(env.apiPrefix, healthRoutes);
   app.use(env.apiPrefix, apiRateLimiter);
   app.use(env.apiPrefix, publicAuthRoutes);
+  app.use(env.apiPrefix, publicInvitationRoutes);
   app.use(env.apiPrefix, authMiddleware); // the ONE place auth is applied (Backend Guide §14.1)
-  [accountRoutes, dashboardRoutes, catalogueRoutes, marketRoutes, mealRoutes, listRoutes, inventoryRoutes, tripRoutes, priceRoutes, insightRoutes, notificationRoutes, sampleRoutes, aiRoutes].forEach((routes) =>
+  [accountRoutes, memberRoutes, dashboardRoutes, catalogueRoutes, marketRoutes, mealRoutes, listRoutes, inventoryRoutes, tripRoutes, priceRoutes, insightRoutes, notificationRoutes, sampleRoutes, aiRoutes].forEach((routes) =>
     app.use(env.apiPrefix, routes),
   );
 

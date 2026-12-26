@@ -1,0 +1,86 @@
+import { useState } from "react"
+import { useAuth } from "../../../contexts/AuthContext"
+import { useHouseholdMoves, useMyHouseholds, usePeople } from "../../../hooks/useMembers"
+import { ROLE_LABELS } from "../../../utils/roles"
+import { Button } from "../../shared/Button"
+import { Badge } from "../../shared/Display"
+import { RowList, Section } from "../../shared/Layout"
+import { ConfirmDialog } from "../../shared/Modal"
+import { QueryState } from "../../shared/States"
+
+/** Invitations waiting for you, the households you're in, and the way out of this one. */
+export function MyHouseholdsCard() {
+  const { me } = useAuth()
+  const { data, loading, error, refresh } = useMyHouseholds()
+  const { open, leave, accept, decline } = useHouseholdMoves()
+  const { data: people } = usePeople(!me!.viewingSample)
+  // The only owner has to hand over first.
+  const canLeave = !me!.viewingSample && (me!.role !== "owner" || (people?.members.filter((m) => m.role === "owner").length ?? 0) > 1)
+  const [leaving, setLeaving] = useState(false)
+  const invitations = data?.invitations ?? []
+  const households = data?.households ?? []
+  return (
+    <>
+      {invitations.length > 0 && (
+        <Section title="Invitations for you">
+          <RowList aria-label="Invitations for you">
+            {invitations.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3" data-cy="received-invitation">
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="text-sm font-semibold break-words">{i.householdName}</p>
+                  <p className="text-xs text-fg-muted">
+                    {i.invitedBy ? `${i.invitedBy} invited you` : "You're invited"} as {ROLE_LABELS[i.role]}
+                  </p>
+                </div>
+                <Button size="sm" variant="ghost" loading={decline.variables === i.id} onClick={() => decline.run(i.id)} data-cy="received-decline">
+                  Decline
+                </Button>
+                <Button size="sm" loading={accept.variables === i.id} onClick={() => accept.run(i.id)} data-cy="received-accept">
+                  Join
+                </Button>
+              </li>
+            ))}
+          </RowList>
+        </Section>
+      )}
+      <QueryState loading={loading} error={error} onRetry={refresh}>
+        {households.length > 1 && (
+          <Section title="Your households" description="You see one at a time. Nothing moves between them.">
+            <RowList aria-label="Your households">
+              {households.map((h) => (
+                <li key={h.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5" data-cy="household-row">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold break-words">{h.name}</p>
+                    <p className="text-xs text-fg-muted">{ROLE_LABELS[h.role]}</p>
+                  </div>
+                  {h.current ? (
+                    <Badge tone="success">Open now</Badge>
+                  ) : (
+                    <Button size="sm" variant="secondary" loading={open.variables === h.id} onClick={() => open.run(h.id)} data-cy="household-open">
+                      Switch
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </RowList>
+          </Section>
+        )}
+      </QueryState>
+      {canLeave && (
+        <Button variant="secondary" onClick={() => setLeaving(true)} data-cy="household-leave">
+          Leave household
+        </Button>
+      )}
+      <ConfirmDialog
+        open={leaving}
+        title={`Leave ${me!.household.name}?`}
+        message="You'll need a new invitation to come back. What you added or recorded stays there."
+        confirmLabel="Leave"
+        destructive
+        loading={leave.loading}
+        onCancel={() => setLeaving(false)}
+        onConfirm={() => leave.run(undefined, { onSuccess: () => setLeaving(false) })}
+      />
+    </>
+  )
+}

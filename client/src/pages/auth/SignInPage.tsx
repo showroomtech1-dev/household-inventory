@@ -18,7 +18,7 @@ export default function SignInPage() {
   const { login, resend } = useSignIn()
   const navigate = useNavigate()
   const { state } = useLocation()
-  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } })
+  const { register, handleSubmit, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: (state as { email?: string } | null)?.email ?? "", password: "" } })
   const { errors } = formState
   const submit = handleSubmit((v) =>
     login.run(v, {

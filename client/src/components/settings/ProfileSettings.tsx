@@ -5,7 +5,6 @@ import { useAuth } from "../../contexts/AuthContext"
 import { useAccount } from "../../hooks/useAccount"
 import { timeZoneOptions } from "../../utils/formatDate"
 import { nameField } from "../../utils/formSchemas"
-import { CURRENCIES } from "../../utils/money"
 import { FormError } from "../shared/Alert"
 import { Button } from "../shared/Button"
 import { Card } from "../shared/Display"
@@ -30,30 +29,6 @@ function Profile() {
       <Input label="Tell me when list items have waited (days)" inputMode="numeric" {...register("staleListDays")} error={errors.staleListDays?.message} data-cy="profile-stale-days" />
       <Button type="submit" disabled={!isDirty} loading={updateMe.loading} data-cy="profile-save">
         Save profile
-      </Button>
-    </form>
-  )
-}
-
-const householdSchema = z.object({ name: nameField(2, 120), currency: z.string().length(3) })
-function Household() {
-  const { me } = useAuth()
-  const { updateHousehold } = useAccount()
-  const current = me!.household
-  const { register, handleSubmit, formState } = useForm<z.infer<typeof householdSchema>>({ resolver: zodResolver(householdSchema), values: { name: current.name, currency: current.currency } })
-  const { errors, isDirty } = formState
-  return (
-    <form onSubmit={(e) => void handleSubmit((v) => updateHousehold.run(v))(e)} className="space-y-4" noValidate>
-      <Input label="Household name" {...register("name")} error={errors.name?.message} data-cy="household-name" />
-      <Select
-        label="Currency"
-        hint="Prices already recorded keep their numbers. Nothing is converted."
-        options={[...new Set([current.currency, ...CURRENCIES])].map((c) => ({ value: c, label: c }))}
-        {...register("currency")}
-        data-cy="household-currency"
-      />
-      <Button type="submit" disabled={!isDirty} loading={updateHousehold.loading} data-cy="household-save">
-        Save household
       </Button>
     </form>
   )
@@ -89,11 +64,6 @@ export function ProfileSettings() {
       <Section title="You">
         <Card>
           <Profile />
-        </Card>
-      </Section>
-      <Section title="Household">
-        <Card>
-          <Household />
         </Card>
       </Section>
       <Section title="Password">

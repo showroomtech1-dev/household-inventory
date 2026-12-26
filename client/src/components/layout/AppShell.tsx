@@ -3,15 +3,17 @@ import { useState, type ReactNode } from "react"
 import { Link, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../../contexts/AuthContext"
 import { useSample } from "../../hooks/useAccount"
+import { useCan } from "../../hooks/useCan"
 import { useUnreadCount } from "../../hooks/useNotifications"
 import { cn } from "../../utils/cn"
+import { ROLE_LABELS } from "../../utils/roles"
 import { AiTokenIndicator } from "../ai/AiTokenIndicator"
 import { Button } from "../shared/Button"
 import { Avatar } from "../shared/Display"
 import { Logo } from "../shared/Jar"
 import { Menu } from "../shared/Menu"
 import { MoreSheet } from "./MoreSheet"
-import { isActive, MORE, NAV, SIDEBAR, TABS, type NavItem } from "./navigation"
+import { allowed, isActive, MORE, NAV, SIDEBAR, TABS, type NavItem } from "./navigation"
 
 function UnreadDot({ count, className }: { count: number; className?: string }) {
   if (!count) return null
@@ -40,6 +42,8 @@ function SideLink({ item, active, badge }: { item: NavItem; active: boolean; bad
 
 function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
   const { me, signOut } = useAuth()
+  const can = useCan()
+  const groups = SIDEBAR.map((g) => allowed(g, can)).filter((g) => g.length)
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-deep px-3 py-5 text-on-deep lg:flex">
       <Link to="/" className="mb-6 flex items-center gap-2.5 px-2" aria-label="HomeStock home">
@@ -47,7 +51,7 @@ function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
         <span className="font-display text-xl font-semibold">HomeStock</span>
       </Link>
       <nav aria-label="Main" className="no-scrollbar flex-1 space-y-5 overflow-y-auto">
-        {SIDEBAR.map((group) => (
+        {groups.map((group) => (
           <div key={group[0].to} className="space-y-1">
             {group.map((item) => (
               <SideLink key={item.to} item={item} active={isActive(item.to, pathname)} />
@@ -63,7 +67,10 @@ function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
           <Avatar name={me!.fullName} url={me!.avatarUrl} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{me!.fullName}</span>
-            <span className="block truncate text-xs text-on-deep-muted">{me!.household.name}</span>
+            <span className="block truncate text-xs text-on-deep-muted">
+              {me!.household.name}
+              {me!.role !== "owner" && `, ${ROLE_LABELS[me!.role]}`}
+            </span>
           </span>
           <button type="button" onClick={() => void signOut()} aria-label="Sign out" title="Sign out" className="grid size-9 place-items-center rounded-lg text-on-deep-muted hover:bg-deep-raised hover:text-on-deep" data-cy="sign-out">
             <LogOut className="size-4.5" aria-hidden />

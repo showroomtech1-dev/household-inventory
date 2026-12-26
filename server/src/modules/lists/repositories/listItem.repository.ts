@@ -91,7 +91,7 @@ export class ListItemRepository extends BaseRepository<ShoppingListItem> {
     return this.sql(
       `SELECT l.id AS "listId", l.name AS "listName", l.household_id AS "householdId", s.days, array_agg(li.id) AS "itemIds", array_agg(i.name ORDER BY i.name) AS names
          FROM shopping_list_items li JOIN shopping_lists l ON l.id = li.list_id AND l.status = 'active' AND l.deleted_at IS NULL JOIN items i ON i.id = li.item_id
-         JOIN LATERAL (SELECT min(u.stale_list_days)::int AS days FROM users u WHERE (u.household_id = l.household_id OR u.sample_household_id = l.household_id) AND u.deleted_at IS NULL) s ON true
+         JOIN LATERAL (SELECT min(u.stale_list_days)::int AS days FROM users u WHERE (u.sample_household_id = l.household_id OR EXISTS (SELECT 1 FROM household_members m WHERE m.user_id = u.id AND m.household_id = l.household_id)) AND u.deleted_at IS NULL) s ON true
         WHERE li.purchased_at IS NULL AND li.stale_notified_at IS NULL AND li.deleted_at IS NULL AND li.created_at < now() - make_interval(days => s.days)
         GROUP BY l.id, l.name, l.household_id, s.days LIMIT $1`,
       [limit],

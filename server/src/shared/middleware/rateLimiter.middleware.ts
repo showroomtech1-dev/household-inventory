@@ -22,6 +22,11 @@ export const signInRateLimiter = limiter(15, 30, "Too many attempts. Wait 15 min
 export const aiRateLimiter = limiter(15, 30, "You've used AI a lot in the last few minutes. Wait 15 minutes and try again.", {
   keyGenerator: (req) => req.user?.id ?? ipKeyGenerator(req.ip ?? ""),
 });
+/** Each invitation emails somebody, so this one is counted per person and must run after auth. */
+export const inviteRateLimiter = limiter(60, 20, "That's a lot of invitations. Wait an hour and try again.", {
+  keyGenerator: (req) => req.user?.id ?? ipKeyGenerator(req.ip ?? ""),
+});
+export const inviteLookupRateLimiter = limiter(15, 60, "Too many attempts. Wait 15 minutes and try again.");
 /** Codes are emailed, so this one is counted per address as well as being tight. */
 export const codeEmailRateLimiter = limiter(15, 6, "Too many codes requested. Wait 15 minutes and try again.", {
   keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? "")}:${String((req.body as { email?: unknown })?.email ?? "").toLowerCase()}`,

@@ -8,14 +8,15 @@ import { fit } from "../domain/lenient";
 import { LIST_JSON_SCHEMA, LIST_SYSTEM, listPrompt, listReply } from "../domain/listDraft";
 import { MEAL_JSON_SCHEMA, MEAL_SYSTEM, mealPrompt, mealReply, tidyMeal } from "../domain/mealDraft";
 import { RECEIPT_JSON_SCHEMA, RECEIPT_SYSTEM, receiptPrompt, receiptReply, usableDate } from "../domain/receiptDraft";
-import type { ListDraftDTO, MealDraftDTO, ReceiptDraftDTO } from "../dto/ai.dto";
-import type { ListDraftInput, MealDraftInput, ReceiptDraftInput } from "../validators/ai.schema";
+import { tidyUnitHint, UNIT_HINT_JSON_SCHEMA, UNIT_HINT_SYSTEM, unitHintPrompt, unitHintReply } from "../domain/unitHint";
+import type { ListDraftDTO, MealDraftDTO, ReceiptDraftDTO, UnitHintDTO } from "../dto/ai.dto";
+import type { ListDraftInput, MealDraftInput, ReceiptDraftInput, UnitHintInput } from "../validators/ai.schema";
 import { AiService } from "./ai.service";
 import { DraftContextService } from "./draftContext.service";
 
 const MAX_MARKETS = 50;
 
-/** Three drafts, and nothing else: none of these saves anything. The ordinary form does that when the person is happy with it. */
+/** Drafts and suggestions, and nothing else: none of these saves anything. The ordinary form does that when the person is happy with it. */
 export class DraftService {
   static Instance = new DraftService();
   constructor(
@@ -36,6 +37,20 @@ export class DraftService {
     const reply = await this.ai.generateJson(actor, { feature: "list_draft", system: LIST_SYSTEM, prompt: listPrompt(input.text, known), schema: listReply, schemaName: "shopping_list", jsonSchema: LIST_JSON_SCHEMA, reasoning: "low" });
     const items = await this.context.items(actor, reply.data.items, 200);
     return { items, unclear: notes(reply.data.unclear, 20), ...this.context.meta(reply) };
+  }
+
+  /** How an item is usually bought. Only its name is sent. */
+  async unitHint(actor: Actor, input: UnitHintInput): Promise<UnitHintDTO> {
+    const reply = await this.ai.generateJson(actor, {
+      feature: "unit_hint",
+      system: UNIT_HINT_SYSTEM,
+      prompt: unitHintPrompt(input.name),
+      schema: unitHintReply,
+      schemaName: "unit_hint",
+      jsonSchema: UNIT_HINT_JSON_SCHEMA,
+      reasoning: "low",
+    });
+    return { options: tidyUnitHint(reply.data), ...this.context.meta(reply) };
   }
 
   async receipt(actor: Actor, input: ReceiptDraftInput): Promise<ReceiptDraftDTO> {

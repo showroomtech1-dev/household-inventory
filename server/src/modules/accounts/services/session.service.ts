@@ -82,6 +82,8 @@ export class SessionService {
     const user = await this.users.findBySession(sid);
     if (!user || user.status !== "active") throw AppError.unauthorised(EXPIRED);
     const viewingSample = user.viewingSample && Boolean(user.sampleHouseholdId);
+    // The sample household is theirs alone, whatever they are at home.
+    const role = viewingSample ? "owner" : user.role;
     const actor: Actor = {
       id: user.id,
       sessionId: sid,
@@ -90,7 +92,7 @@ export class SessionService {
       householdId: viewingSample ? user.sampleHouseholdId! : user.householdId,
       homeHouseholdId: user.householdId,
       viewingSample,
-      roles: env.platformAdminEmails.includes(user.email.toLowerCase()) ? ["owner", "admin"] : ["owner"],
+      roles: env.platformAdminEmails.includes(user.email.toLowerCase()) ? [role, "admin"] : [role],
       timeZone: user.timeZone,
     };
     this.cache.set(sid, actor);

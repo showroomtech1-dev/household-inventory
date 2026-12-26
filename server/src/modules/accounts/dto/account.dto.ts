@@ -1,3 +1,5 @@
+import type { HouseholdRole, Permission } from "../../../config/permissions";
+
 export interface UserRecord {
   id: string;
   householdId: string;
@@ -24,6 +26,10 @@ export interface MeDTO {
   hasPassword: boolean;
   viewingSample: boolean;
   hasSample: boolean;
+  /** In the household being viewed. */
+  role: HouseholdRole;
+  /** What that role allows, so the app can hide the rest. The server still checks every request. */
+  permissions: Permission[];
   /** Runs HomeStock: may manage the shared AI keys and tokens. */
   isAdmin: boolean;
   household: { id: string; name: string; currency: string };

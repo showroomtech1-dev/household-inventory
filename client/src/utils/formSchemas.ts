@@ -18,7 +18,7 @@ function numeric(value: string, ctx: z.RefinementCtx, rules: { min: number; excl
   if (n > rules.max) return fail("That's too large")
   return n
 }
-export const amountField = z.string().transform((v, ctx) => numeric(v, ctx, { min: 0, exclusive: true, max: MAX_AMOUNT, missing: "Enter an amount" }))
+export const amountField = z.string().transform((v, ctx) => numeric(v, ctx, { min: 0, exclusive: true, max: MAX_AMOUNT, missing: "Enter a number, like 1" }))
 export const stockField = z.string().transform((v, ctx) => numeric(v, ctx, { min: 0, max: MAX_AMOUNT, missing: "Enter an amount" }))
 export const optionalStockField = z.string().transform((v, ctx) => (v.trim() ? numeric(v, ctx, { min: 0, max: MAX_AMOUNT, missing: "" }) : null))
 export const optionalMoneyField = z.string().transform((v, ctx) => (v.trim() ? numeric(v, ctx, { min: 0, max: MAX_MONEY, missing: "" }) : null))

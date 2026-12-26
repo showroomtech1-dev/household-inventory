@@ -12,5 +12,5 @@ export const inventoryRoutes = Router()
   .get("/inventory/:id/history", authorise("inventory.read"), validate(s.inventoryHistorySchema), C.history)
   .put("/inventory/:id", authorise("inventory.manage"), validate(s.updateInventorySchema), C.update)
   .post("/inventory/:id/adjust", authorise("inventory.manage"), validate(s.adjustInventorySchema), C.adjust)
-  .post("/inventory/:id/status", authorise("inventory.manage"), validate(s.flagInventorySchema), C.flag)
+  .post("/inventory/:id/status", authorise("inventory.flag"), validate(s.flagInventorySchema), C.flag)
   .delete("/inventory/:id", authorise("inventory.manage"), validate(s.inventoryIdSchema), C.remove);

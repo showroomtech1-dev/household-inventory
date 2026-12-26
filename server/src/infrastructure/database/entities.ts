@@ -1,5 +1,7 @@
 import { AuthCode } from "../../modules/accounts/entities/authCode.entity";
 import { Household } from "../../modules/accounts/entities/household.entity";
+import { HouseholdInvitation } from "../../modules/accounts/entities/householdInvitation.entity";
+import { HouseholdMember } from "../../modules/accounts/entities/householdMember.entity";
 import { UserSession } from "../../modules/accounts/entities/session.entity";
 import { User } from "../../modules/accounts/entities/user.entity";
 import { AiCredential } from "../../modules/ai/entities/aiCredential.entity";
@@ -29,6 +31,8 @@ import { TripCorrection } from "../../modules/trips/entities/tripCorrection.enti
 /** Explicit list: globbing breaks under tsx (Backend Guide §9.1). */
 export const entities = [
   Household,
+  HouseholdMember,
+  HouseholdInvitation,
   User,
   UserSession,
   AuthCode,

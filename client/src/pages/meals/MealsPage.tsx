@@ -8,6 +8,7 @@ import { SearchInput } from "../../components/shared/Field"
 import { Page, PageHeader, Toolbar } from "../../components/shared/Layout"
 import { FilterChips, Pagination } from "../../components/shared/Navigation"
 import { CardSkeletons, EmptyState, QueryState } from "../../components/shared/States"
+import { useCan } from "../../hooks/useCan"
 import { useDebounce } from "../../hooks/useDebounce"
 import { useMealActions, useMeals } from "../../hooks/useMeals"
 import type { MealListItem } from "../../types/meal.types"
@@ -25,6 +26,9 @@ export default function MealsPage() {
   const { run: runFavourite } = favourite
   const onPick = useCallback((id: string, on: boolean) => setPicked((p) => (on ? [...p, id] : p.filter((x) => x !== id))), [])
   const onFavourite = useCallback((m: MealListItem) => runFavourite({ id: m.id, isFavourite: !m.isFavourite }), [runFavourite])
+  const can = useCan()
+  const canEdit = can("meal.manage")
+  const canPlan = can("list.manage")
   const starters = (
     <Button variant="secondary" onClick={() => setTemplates(true)} icon={<BookOpen className="size-4.5" aria-hidden />} data-cy="open-templates">
       Starter meals
@@ -43,12 +47,14 @@ export default function MealsPage() {
     <EmptyState
       icon={<UtensilsCrossed aria-hidden />}
       title="No meals saved yet"
-      message="Save what goes into a meal once, then turn it into a shopping list whenever you cook it."
+      message={canEdit ? "Save what goes into a meal once, then turn it into a shopping list whenever you cook it." : "Meals an owner or manager saves show here."}
       action={
-        <>
-          {add}
-          {starters}
-        </>
+        canEdit && (
+          <>
+            {add}
+            {starters}
+          </>
+        )
       }
     />
   )
@@ -56,12 +62,14 @@ export default function MealsPage() {
     <Page>
       <PageHeader
         title="Meals"
-        description="Tick the meals you're planning, and what you need to buy is worked out from what's at home."
+        description={canPlan ? "Tick the meals you're planning, and what you need to buy is worked out from what's at home." : "What goes into each meal."}
         actions={
-          <>
-            {starters}
-            {add}
-          </>
+          canEdit && (
+            <>
+              {starters}
+              {add}
+            </>
+          )
         }
       />
       <Toolbar>
@@ -79,7 +87,7 @@ export default function MealsPage() {
       <QueryState loading={meals.loading} error={meals.error} onRetry={meals.refresh} empty={!meals.items.length} skeleton={<CardSkeletons />} emptyState={empty}>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {meals.items.map((m) => (
-            <MealCard key={m.id} meal={m} picked={picked.includes(m.id)} onPick={onPick} onFavourite={onFavourite} />
+            <MealCard key={m.id} meal={m} picked={picked.includes(m.id)} canPlan={canPlan} canEdit={canEdit} onPick={onPick} onFavourite={onFavourite} />
           ))}
         </ul>
         <Pagination {...meals} />

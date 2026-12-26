@@ -12,15 +12,19 @@ export interface MonthlySpend {
   spent: number
   trips: number
 }
+export interface Spending {
+  lastTrip: TripListItem | null
+  thisMonth: number
+  lastMonth: number
+  monthly: MonthlySpend[]
+  priceChanges: PriceSummary[]
+}
 export interface Dashboard {
   stock: InventorySummary
   pendingListItems: number
   currentList: ShoppingListSummary | null
-  lastTrip: TripListItem | null
-  spentThisMonth: number
-  spentLastMonth: number
-  monthly: MonthlySpend[]
-  priceChanges: PriceSummary[]
+  /** Null for someone whose role doesn't show what the household spends. */
+  spending: Spending | null
   reminders: Reminder[]
 }
 export type SuggestionKind = "finished" | "running_low" | "due" | "together"

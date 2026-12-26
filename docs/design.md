@@ -25,7 +25,7 @@ server  route -> controller -> service -> repository -> PostgreSQL
 ```
 
 - The API is under `/api/v1` and always answers `{ success, message, statusCode, data, errors, meta }`.
-- Each request works for one household, taken from the signed-in session and never from the request.
+- Each request works for one household, taken from the signed-in session. Opening another household checks membership first.
 - Creating a trip or a list accepts an `Idempotency-Key`, so a retry on a bad connection can't save twice.
 - Sessions use a short access token and a rotating refresh token. Passwords are hashed with bcrypt, and email codes expire.
 - Background jobs run inside the API. Database locks stop two copies doing the same job.
@@ -36,7 +36,7 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 
 | Area | Tables |
 | --- | --- |
-| Accounts | `users`, `households`, `user_sessions`, `auth_codes` |
+| Accounts | `users`, `households`, `household_members`, `household_invitations`, `user_sessions`, `auth_codes` |
 | Catalogue | `items`, `item_categories`, `markets` |
 | Meals | `meals`, `meal_ingredients` |
 | Shopping | `shopping_lists`, `shopping_list_items`, `shopping_trips`, `shopping_trip_items`, `shopping_trip_corrections` |
@@ -45,6 +45,21 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | Alerts | `notifications`, `notification_preferences`, `notification_deliveries`, `shopping_reminders` |
 | Retries | `idempotency_keys` |
 
+## People and roles
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything, including inviting and removing people, changing roles and household settings |
+| Manager | Lists, stock, meals, trips, markets, prices, categories and reports |
+| Helper | See lists, stock and meals, add to a list, tick and price items while shopping, mark stock as low or finished |
+
+- `server/src/config/permissions.ts` holds what each role may do, and every route names the permission it needs. The app gets the same list and hides the rest.
+- A helper is never sent trips, price history, reports or the spending part of the dashboard. They do see the last price and running total on a list, because they shop with it.
+- **Invitations** are sent by email and last 7 days. The owner also gets the link to share by hand. Only the invited address can accept, and only a hash of the link is stored.
+- **A person can be in several households** and sees one at a time. Joining keeps their own. If they are removed from their only one, they get a new empty household.
+- A household always keeps at least one owner. Changes to members lock the household, so two at once can't leave it without one.
+- A change of role or a removal applies to the person's next request.
+
 ## AI help
 
 - `AiService` is the only way to a model. It picks the key, calls the provider, checks the answer against a schema, retries once if it can't be used, records the use and takes the tokens.
@@ -52,7 +67,7 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 - **Backups:** if a model is out of quota or busy, the starred models of the same owner take over in order. A person's key never falls back to the shared one, or the other way round. With nothing starred there is no backup.
 - **Keys** are sealed with AES-256-GCM and tied to their owner and provider. Only the last four characters are ever sent out, and removing a key erases it.
 - **Tokens** are counted on the shared key only. Each change to a balance is written with a ledger row in one transaction, and a failed answer costs nothing.
-- **What is sent:** what the person typed or photographed, the form they are filling in, and the names of the household's items. Receipts also send market names. Prices, stock, names and emails are not sent.
+- **What is sent:** what the person typed or photographed, the form they are filling in, and the names of the household's items. Receipts also send market names. Unit suggestions send only the item's name. Prices, stock, names and emails are not sent.
 - **What is kept:** counts, model and timing. In development only, the start of an answer that couldn't be used is written to the log.
 - **Typed text is data:** it goes into the prompt inside tags it can't close, and the instructions say to ignore anything in it that reads like an order.
 - Tables: `ai_credentials`, `ai_usage_logs`, `ai_settings`, `ai_credit_accounts` and `ai_credit_transactions`.
@@ -73,12 +88,14 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | An item bought without a price | Saved and counted as unpriced, never as zero |
 | The same ingredient in several meals | Merged when the units convert, otherwise listed separately |
 | Finished twice | One alert per time it runs out |
+| Something forgotten or recorded by mistake | It can be added, swapped or taken off from the trip or while confirming what reached home, and the trip's log says so |
 | A trip corrected after stocking | Stock isn't changed silently; the screen says to adjust it |
+| Invited to a household while having one | Both are kept, and Settings switches between them |
+| An invitation opened on the wrong account | It says which address it is for, and offers to sign out |
 | A market or item renamed or removed | Old trips keep the name they were saved with |
 
 ## Choices and limits
 
-- One person signs in per household. Shared access isn't built.
 - No Firebase or live sockets: Google sign-in uses Google's own button, and the unread count refreshes each minute.
 - No automated tests, as requested.
 - The app needs a connection to open. Only Market Mode ticks survive losing it.

@@ -7,7 +7,8 @@ import { useFrequentIngredients } from "../../hooks/useInsights"
 import { useMealActions } from "../../hooks/useMeals"
 import type { Meal } from "../../types/meal.types"
 import { type AiMarks, rowKey, rowValue } from "../../utils/aiDraft"
-import { amountField, asText, itemField, nameField, noteField, unitField } from "../../utils/formSchemas"
+import { amountField, asText, itemField, nameField, noteField, toNumber, unitField } from "../../utils/formSchemas"
+import { AmountHelp } from "../ai/AmountHelp"
 import { AiFieldMark } from "../ai/AiFieldMark"
 import { MealAssistant } from "../ai/MealAssistant"
 import { Button, IconButton } from "../shared/Button"
@@ -141,13 +142,22 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
                       />
                     )}
                   />
-                  <Input label="Amount" inputMode="decimal" autoComplete="off" {...register(`ingredients.${i}.quantity`)} error={error?.quantity?.message} data-cy="ingredient-quantity" />
+                  <Input label="How many" inputMode="decimal" autoComplete="off" {...register(`ingredients.${i}.quantity`)} error={error?.quantity?.message} data-cy="ingredient-quantity" />
                   <UnitSelect {...register(`ingredients.${i}.unit`)} error={error?.unit?.message} data-cy="ingredient-unit" />
                   <IconButton label="Remove ingredient" className="mt-7 md:order-last" disabled={fields.length === 1} onClick={() => remove(i)} data-cy="ingredient-remove">
                     <Trash2 className="size-5" aria-hidden />
                   </IconButton>
                   <Input label="Note (optional)" className="col-span-3 md:col-span-1" {...register(`ingredients.${i}.note`)} error={error?.note?.message} data-cy="ingredient-note" />
                 </div>
+                {used[i] && !(toNumber(used[i].quantity) > 0) && (
+                  <AmountHelp
+                    name={used[i].item.name}
+                    onPick={(quantity, unit) => {
+                      setValue(`ingredients.${i}.quantity`, asText(quantity), { shouldDirty: true, shouldValidate: true })
+                      setValue(`ingredients.${i}.unit`, unit, { shouldDirty: true, shouldValidate: true })
+                    }}
+                  />
+                )}
                 {used[i] && <AiFieldMark mark={marks[rowKey(used[i])]} value={rowValue(used[i])} />}
               </li>
             )

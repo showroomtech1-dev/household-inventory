@@ -1,11 +1,13 @@
 import { ShoppingBasket, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
+import { MealDetails } from "../../components/meals/MealDetails"
 import { MealForm } from "../../components/meals/MealForm"
 import { Button, ButtonLink } from "../../components/shared/Button"
 import { Page, PageHeader } from "../../components/shared/Layout"
 import { ConfirmDialog } from "../../components/shared/Modal"
 import { ErrorState, Spinner } from "../../components/shared/States"
+import { useCan } from "../../hooks/useCan"
 import { useMeal, useMealActions } from "../../hooks/useMeals"
 
 /** Creating a meal and editing one are the same screen. */
@@ -15,6 +17,7 @@ export default function MealFormPage() {
   const { data: meal, loading, error, refresh } = useMeal(id)
   const { remove } = useMealActions()
   const [deleting, setDeleting] = useState(false)
+  const canEdit = useCan()("meal.manage")
   const back = { to: "/meals", label: "Meals" }
   if (loading) return <Spinner />
   if (id && !meal && !remove.loading)
@@ -30,7 +33,8 @@ export default function MealFormPage() {
         title={meal ? meal.name : "New meal"}
         description={meal && meal.timesPlanned > 0 ? `Planned ${meal.timesPlanned} ${meal.timesPlanned === 1 ? "time" : "times"}` : undefined}
         actions={
-          meal && (
+          meal &&
+          canEdit && (
             <>
               <ButtonLink to={`/meals/plan?meals=${meal.id}`} variant="accent" icon={<ShoppingBasket className="size-4.5" aria-hidden />} data-cy="meal-shop">
                 Shop for this
@@ -42,7 +46,7 @@ export default function MealFormPage() {
           )
         }
       />
-      <MealForm key={meal?.id ?? "new"} meal={meal} onSaved={() => void navigate("/meals")} />
+      {canEdit ? <MealForm key={meal?.id ?? "new"} meal={meal} onSaved={() => void navigate("/meals")} /> : meal && <MealDetails meal={meal} />}
       <ConfirmDialog
         open={deleting}
         title={`Delete ${meal?.name ?? "this meal"}?`}

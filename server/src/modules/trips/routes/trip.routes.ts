@@ -12,4 +12,5 @@ export const tripRoutes = Router()
   .get("/trips/:id", authorise("trip.read"), validate(s.tripIdSchema), C.detail)
   .patch("/trips/:id", authorise("trip.manage"), validate(s.updateTripSchema), C.update)
   .post("/trips/:id/stock", authorise("trip.manage"), idempotent, validate(s.stockTripSchema), C.stock)
+  .post("/trips/:id/items", authorise("trip.manage"), idempotent, validate(s.addTripItemSchema), C.addItem)
   .patch("/trips/:id/items/:itemId", authorise("trip.manage"), validate(s.correctTripItemSchema), C.correctItem);

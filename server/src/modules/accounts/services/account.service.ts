@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { env } from "../../../config/env";
-import { can } from "../../../config/permissions";
+import { can, permissionsOf } from "../../../config/permissions";
 import { AppError } from "../../../shared/errors/AppError";
 import type { Actor } from "../../../shared/http/actor";
 import type { MeDTO } from "../dto/account.dto";
@@ -20,7 +20,9 @@ export class AccountService {
   async me(actor: Actor, householdId = actor.householdId): Promise<MeDTO> {
     const me = await this.users.me(actor.id, householdId);
     if (!me) throw AppError.unauthorised();
-    return { ...me, isAdmin: can(actor, "ai.managekeys") };
+    // The role comes from the household being opened, which isn't always the one on the session.
+    const isAdmin = can(actor, "ai.managekeys");
+    return { ...me, permissions: permissionsOf({ roles: isAdmin ? [me.role, "admin"] : [me.role] }), isAdmin };
   }
 
   async updateMe(actor: Actor, input: UpdateMeInput): Promise<MeDTO> {

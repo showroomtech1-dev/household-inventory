@@ -14,6 +14,7 @@ export interface TripItemRecord {
   tripId: string;
   itemId: string;
   itemName: string;
+  description: string | null;
   quantity: number;
   unit: Unit;
   totalPrice: number | null;
@@ -37,6 +38,7 @@ export interface TripItemDTO {
   id: string;
   itemId: string;
   name: string;
+  description: string | null;
   quantity: number;
   unit: Unit;
   unitPrice: number | null;
@@ -65,6 +67,7 @@ export interface TripDTO extends Omit<TripListDTO, "itemNames"> {
 export interface NewTripLine {
   itemId: string;
   itemName: string;
+  description?: string | null;
   quantity: number;
   unit: Unit;
   totalPrice: number | null;

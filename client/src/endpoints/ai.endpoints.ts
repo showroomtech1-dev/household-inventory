@@ -18,6 +18,7 @@ import type {
   MealDraftInput,
   PhotoInput,
   ReceiptDraft,
+  UnitHint,
   UpdateKeyInput,
 } from "../types/ai.types"
 import type { ListParams } from "../types/api.types"
@@ -31,6 +32,7 @@ export const AiEndpoints = {
   status: (feature?: AiFeature) => wrapCall<AiStatus>("GET", "/ai/status", { feature }),
   draftMeal: (payload: MealDraftInput) => wrapCall<MealDraft>("POST", "/ai/meal-draft", payload, GENERATION),
   draftList: (text: string) => wrapCall<ListDraft>("POST", "/ai/list-draft", { text }, GENERATION),
+  suggestUnits: (name: string) => wrapCall<UnitHint>("POST", "/ai/unit-hint", { name }, GENERATION),
   draftReceipt: (images: PhotoInput[]) => wrapCall<ReceiptDraft>("POST", "/ai/receipt-draft", { images }, GENERATION),
 }
 

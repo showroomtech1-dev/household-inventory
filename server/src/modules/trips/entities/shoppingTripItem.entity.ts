@@ -23,6 +23,10 @@ export class ShoppingTripItem extends AppendOnlyEntity {
   @Column({ name: "item_name", type: "varchar", length: 120 })
   itemName: string;
 
+  /** Optional: which kind it was, such as "long grain, foreign". */
+  @Column({ type: "varchar", length: 300, nullable: true })
+  description: string | null;
+
   @Column({ ...amount })
   quantity: number;
   @Column({ type: "varchar", length: 12 })

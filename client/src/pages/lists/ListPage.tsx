@@ -18,6 +18,7 @@ import { Menu } from "../../components/shared/Menu"
 import { ConfirmDialog, Modal } from "../../components/shared/Modal"
 import { EmptyState, ErrorState, Spinner } from "../../components/shared/States"
 import { useAuth } from "../../contexts/AuthContext"
+import { useCan } from "../../hooks/useCan"
 import { useSuggestions } from "../../hooks/useInsights"
 import { useList, useListActions, useListItemActions } from "../../hooks/useLists"
 import { usePurchases } from "../../hooks/usePurchases"
@@ -51,6 +52,8 @@ type Dialog = { kind: "edit-list" | "delete" | "complete" } | { kind: "edit" | "
 export default function ListPage() {
   const { id = "" } = useParams()
   const { currency, timeZone } = useAuth()
+  const can = useCan()
+  const manages = can("list.manage")
   const navigate = useNavigate()
   const query = useList(id)
   const { list, setPurchase, unsaved, pending } = usePurchases(id, query.data)
@@ -77,7 +80,7 @@ export default function ListPage() {
   const active = list.status === "active"
   const bought = list.items.filter((i) => i.purchasedAt)
   const left = list.itemCount - list.purchasedCount
-  const rowProps = { currency, readOnly: !active, onTick, onPrice, onEdit, onRemove }
+  const rowProps = { currency, readOnly: !active, editable: manages, onTick, onPrice, onEdit, onRemove }
 
   return (
     <Page>
@@ -97,17 +100,17 @@ export default function ListPage() {
                 Market Mode
               </ButtonLink>
             )}
-            {!active && list.tripId && (
+            {!active && list.tripId && can("trip.read") && (
               <ButtonLink to={`/history/${list.tripId}`} variant="secondary" data-cy="open-trip">
                 View shopping trip
               </ButtonLink>
             )}
-            {active && list.purchasedCount > 0 && (
+            {active && list.purchasedCount > 0 && can("trip.manage") && (
               <Button variant="secondary" onClick={() => setDialog({ kind: "complete" })} icon={<CheckCheck className="size-4.5" aria-hidden />} data-cy="complete-list">
                 Finish shopping
               </Button>
             )}
-            {active && (
+            {active && manages && (
               <span className="max-sm:!flex-none">
                 <Menu
                   label="List options"
@@ -152,11 +155,13 @@ export default function ListPage() {
             <EmptyState
               icon={<ListPlus aria-hidden />}
               title="This list is empty"
-              message="Type the first item above, or add everything a meal needs."
+              message={manages ? "Type the first item above, or add everything a meal needs." : "Type the first item above."}
               action={
-                <ButtonLink to="/meals" variant="secondary">
-                  Choose meals
-                </ButtonLink>
+                manages && (
+                  <ButtonLink to="/meals" variant="secondary">
+                    Choose meals
+                  </ButtonLink>
+                )
               }
             />
           )}

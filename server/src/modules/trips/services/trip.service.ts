@@ -56,7 +56,7 @@ export class TripService {
   async create(actor: Actor, input: CreateTripInput): Promise<{ id: string }> {
     return runInTransaction(async (tx) => {
       const resolved = await this.catalogue.resolve(actor, input.items, tx);
-      const lines = input.items.map((l, i) => ({ itemId: resolved[i].id, itemName: resolved[i].name, quantity: l.quantity, unit: l.unit, totalPrice: l.totalPrice ?? null }));
+      const lines = input.items.map((l, i) => ({ itemId: resolved[i].id, itemName: resolved[i].name, description: l.description, quantity: l.quantity, unit: l.unit, totalPrice: l.totalPrice ?? null }));
       const { id } = await this.save(actor, { ...input, listId: null }, lines, tx);
       return { id };
     });

@@ -1,4 +1,4 @@
-import { PackageOpen, Pencil, RotateCcw } from "lucide-react"
+import { PackageOpen, Pencil, Plus, RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { Alert } from "../../components/shared/Alert"
@@ -6,6 +6,7 @@ import { Button, ButtonLink } from "../../components/shared/Button"
 import { Card, Details } from "../../components/shared/Display"
 import { Page, PageHeader, RowList, Section } from "../../components/shared/Layout"
 import { ErrorState, Spinner } from "../../components/shared/States"
+import { AddTripItemDialog } from "../../components/trips/AddTripItemDialog"
 import { CorrectionList } from "../../components/trips/CorrectionList"
 import { CorrectItemDialog } from "../../components/trips/CorrectItemDialog"
 import { CorrectTripDialog } from "../../components/trips/CorrectTripDialog"
@@ -23,6 +24,7 @@ export default function TripPage() {
   const add = useAddToList()
   const [correcting, setCorrecting] = useState<TripItem | null>(null)
   const [editing, setEditing] = useState(false)
+  const [adding, setAdding] = useState(false)
   if (loading) return <Spinner />
   if (!trip)
     return (
@@ -82,7 +84,15 @@ export default function TripPage() {
           ]}
         />
       </Card>
-      <Section title="What you bought" className="mt-8">
+      <Section
+        title="What you bought"
+        className="mt-8"
+        action={
+          <Button variant="secondary" size="sm" onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden />} data-cy="trip-add-item">
+            Add item
+          </Button>
+        }
+      >
         <RowList aria-label="Items bought">
           {trip.items.map((i) => (
             <TripItemRow key={i.id} item={i} currency={trip.currency} onCorrect={setCorrecting} />
@@ -94,6 +104,7 @@ export default function TripPage() {
           <CorrectionList corrections={trip.corrections} currency={trip.currency} />
         </Section>
       )}
+      <AddTripItemDialog tripId={id} currency={trip.currency} open={adding} onClose={() => setAdding(false)} />
       <CorrectItemDialog tripId={id} currency={trip.currency} item={correcting} onClose={() => setCorrecting(null)} />
       <CorrectTripDialog trip={trip} open={editing} onClose={() => setEditing(false)} />
     </Page>

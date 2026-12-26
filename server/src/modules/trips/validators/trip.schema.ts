@@ -4,7 +4,8 @@ import { hasItemRef, idParams, isoDate, ITEM_REF_ERROR, itemRef, money, note, qu
 
 /** Dates are compared a day ahead of UTC so nobody east of Greenwich is told that today is in the future. */
 const shoppedOn = isoDate.refine((d) => Date.parse(d) <= Date.now() + 14 * 3_600_000, "The date can't be in the future");
-const line = z.object({ ...itemRef, quantity, unit, totalPrice: money.nullish() }).refine(hasItemRef, ITEM_REF_ERROR);
+const description = note(300);
+const line = z.object({ ...itemRef, description, quantity, unit, totalPrice: money.nullish() }).refine(hasItemRef, ITEM_REF_ERROR);
 const reason = note(300);
 
 export const listTripsSchema = z.object({
@@ -24,11 +25,15 @@ export const stockTripSchema = z.object({
   }),
 });
 export const updateTripSchema = z.object({ params: idParams("id"), body: z.object({ marketId: uuid, shoppedOn, notes: note(1000), reason }).partial() });
-export const correctTripItemSchema = z.object({ params: idParams("id", "itemId"), body: z.object({ quantity, unit, totalPrice: money.nullable(), voided: z.boolean(), reason }).partial() });
+export const addTripItemSchema = z.object({ params: idParams("id"), body: line });
+/** `item` swaps the line to another item, for when the wrong one was recorded. */
+const otherItem = z.object(itemRef).refine(hasItemRef, ITEM_REF_ERROR);
+export const correctTripItemSchema = z.object({ params: idParams("id", "itemId"), body: z.object({ item: otherItem, description, quantity, unit, totalPrice: money.nullable(), voided: z.boolean(), reason }).partial() });
 
 export type ListTripsQuery = z.infer<typeof listTripsSchema>["query"];
 export type CreateTripInput = z.infer<typeof createTripSchema>["body"];
 export type CompleteListInput = z.infer<typeof completeListSchema>["body"];
 export type StockTripInput = z.infer<typeof stockTripSchema>["body"];
 export type UpdateTripInput = z.infer<typeof updateTripSchema>["body"];
+export type AddTripItemInput = z.infer<typeof addTripItemSchema>["body"];
 export type CorrectTripItemInput = z.infer<typeof correctTripItemSchema>["body"];

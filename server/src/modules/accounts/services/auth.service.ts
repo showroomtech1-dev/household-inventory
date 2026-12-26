@@ -11,6 +11,7 @@ import { codeEmail } from "../domain/authEmails";
 import type { CodePurpose, SessionTokens, UserRecord } from "../dto/account.dto";
 import { AuthCodeRepository } from "../repositories/authCode.repository";
 import { HouseholdRepository } from "../repositories/household.repository";
+import { MemberRepository } from "../repositories/member.repository";
 import { UserRepository } from "../repositories/user.repository";
 import type { RegisterInput } from "../validators/account.schema";
 import { SessionService } from "./session.service";
@@ -26,6 +27,7 @@ export class AuthService {
   private constructor(
     private readonly users = UserRepository.Instance,
     private readonly households = HouseholdRepository.Instance,
+    private readonly members = MemberRepository.Instance,
     private readonly codes = AuthCodeRepository.Instance,
     private readonly sessions = SessionService.Instance,
     private readonly mailer = MailerService.Instance,
@@ -37,7 +39,9 @@ export class AuthService {
 
   private async createAccount(data: Partial<UserRecord> & { email: string; fullName: string }, tx: Tx): Promise<UserRecord> {
     const household = await this.households.createHousehold({ name: `${data.fullName.split(" ")[0]}'s home`, currency: DEFAULT_CURRENCY }, tx);
-    return this.users.createUser({ timeZone: DEFAULT_TIME_ZONE, ...data, householdId: household.id }, tx);
+    const user = await this.users.createUser({ timeZone: DEFAULT_TIME_ZONE, ...data, householdId: household.id }, tx);
+    await this.members.add({ householdId: household.id, userId: user.id, role: "owner" }, tx);
+    return user;
   }
 
   /** Creates an unverified account and emails a code. Nobody is signed in until the code is entered. */

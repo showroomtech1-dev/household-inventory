@@ -1,23 +1,25 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 import { useTripActions } from "../../hooks/useTrips"
 import type { TripItem } from "../../types/trip.types"
-import { amountField, asText, noteField, optionalMoneyField, unitField } from "../../utils/formSchemas"
+import { amountField, asText, itemField, noteField, optionalMoneyField, unitField } from "../../utils/formSchemas"
 import { currencySymbol } from "../../utils/money"
 import { Alert } from "../shared/Alert"
 import { Button } from "../shared/Button"
 import { Checkbox, Input } from "../shared/Field"
+import { ItemPicker } from "../shared/ItemPicker"
 import { Modal } from "../shared/Modal"
 import { UnitSelect } from "../shared/Pickers"
 
 /** Mirrors the backend correctTripItemSchema. */
-const schema = z.object({ quantity: amountField, unit: unitField, totalPrice: optionalMoneyField, voided: z.boolean(), reason: noteField(300) })
+const schema = z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField, voided: z.boolean(), reason: noteField(300) })
 interface Props {
   tripId: string
   currency: string
   item: TripItem | null
   onClose: () => void
+  onSaved?: (itemId: string) => void
 }
 export function CorrectItemDialog({ item, onClose, ...rest }: Props) {
   return (
@@ -26,16 +28,35 @@ export function CorrectItemDialog({ item, onClose, ...rest }: Props) {
     </Modal>
   )
 }
-function Fields({ tripId, currency, item, onClose }: Props & { item: TripItem }) {
+function Fields({ tripId, currency, item, onClose, onSaved }: Props & { item: TripItem }) {
   const { correctItem } = useTripActions(tripId)
-  const { register, handleSubmit, formState } = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
+  const { register, control, handleSubmit, formState } = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { quantity: asText(item.quantity), unit: item.unit, totalPrice: asText(item.totalPrice), voided: item.voidedAt !== null, reason: "" },
+    defaultValues: { item: { itemId: item.itemId, name: item.name }, description: item.description ?? "", quantity: asText(item.quantity), unit: item.unit, totalPrice: asText(item.totalPrice), voided: item.voidedAt !== null, reason: "" },
   })
   const { errors } = formState
-  const submit = handleSubmit((input) => correctItem.run({ itemId: item.id, input }, { onSuccess: onClose }))
+  const submit = handleSubmit(({ item: ref, ...rest }) => {
+    const swap = ref.itemId === item.itemId ? {} : { item: ref.itemId ? { itemId: ref.itemId } : { name: ref.name } }
+    correctItem.run(
+      { itemId: item.id, input: { ...rest, ...swap } },
+      {
+        onSuccess: () => {
+          onSaved?.(item.id)
+          onClose()
+        },
+      },
+    )
+  })
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
+      {!item.stockedAt && (
+        <Controller
+          control={control}
+          name="item"
+          render={({ field }) => <ItemPicker label="Item" value={field.value} onChange={field.onChange} error={errors.item?.message ?? errors.item?.name?.message ?? errors.item?.root?.message} data-cy="correct-item" />}
+        />
+      )}
+      <Input label="Description (optional)" placeholder="e.g. long grain, foreign" autoComplete="off" {...register("description")} error={errors.description?.message} data-cy="correct-description" />
       <div className="grid grid-cols-2 gap-3">
         <Input label="Amount" inputMode="decimal" {...register("quantity")} error={errors.quantity?.message} data-cy="correct-quantity" />
         <UnitSelect {...register("unit")} data-cy="correct-unit" />

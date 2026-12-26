@@ -1,5 +1,5 @@
 import { TripEndpoints, type TripFilters } from "../endpoints/trip.endpoints"
-import type { CorrectTripItemInput, CreateTripInput, StockTripInput, UpdateTripInput } from "../types/trip.types"
+import type { AddTripItemInput, CorrectTripItemInput, CreateTripInput, StockTripInput, UpdateTripInput } from "../types/trip.types"
 import { AFFECTS } from "./queryKeys"
 import { useApiMutation, useApiQuery, usePaginatedQuery } from "./useApi"
 
@@ -11,7 +11,9 @@ export function useTripActions(id: string) {
   const invalidate = AFFECTS.trip
   return {
     update: useApiMutation((v: UpdateTripInput) => TripEndpoints.update(id, v), { success: "Trip corrected", invalidate }),
+    addItem: useApiMutation((v: AddTripItemInput) => TripEndpoints.addItem(id, v), { success: "Item added", invalidate }),
     correctItem: useApiMutation((v: { itemId: string; input: CorrectTripItemInput }) => TripEndpoints.correctItem(id, v.itemId, v.input), { success: "Item corrected", invalidate }),
+    removeItem: useApiMutation((itemId: string) => TripEndpoints.correctItem(id, itemId, { voided: true }), { success: "Taken off this trip", invalidate }),
     stock: useApiMutation((v: StockTripInput) => TripEndpoints.stock(id, v), { success: "Household stock updated", invalidate }),
   }
 }

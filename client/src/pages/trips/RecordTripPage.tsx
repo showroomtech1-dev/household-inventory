@@ -4,6 +4,7 @@ import { useRef, useState } from "react"
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
 import { z } from "zod"
+import { AmountHelp } from "../../components/ai/AmountHelp"
 import { AiFieldMark } from "../../components/ai/AiFieldMark"
 import { ReceiptReader } from "../../components/ai/ReceiptReader"
 import { Button, IconButton } from "../../components/shared/Button"
@@ -17,9 +18,10 @@ import { useCreateTrip } from "../../hooks/useTrips"
 import type { ReceiptDraft } from "../../types/ai.types"
 import { type AiMarks, mergeReceipt, rowKey, rowValue } from "../../utils/aiDraft"
 import { todayIn } from "../../utils/formatDate"
-import { amountField, itemField, noteField, optionalMoneyField, toNumber, unitField } from "../../utils/formSchemas"
+import { amountField, asText, itemField, noteField, optionalMoneyField, toNumber, unitField } from "../../utils/formSchemas"
 import { plural } from "../../utils/labels"
 import { currencySymbol, formatMoney } from "../../utils/money"
+import { formatQuantity } from "../../utils/units"
 
 /** Mirrors the backend createTripSchema. */
 const schema = z.object({
@@ -27,12 +29,26 @@ const schema = z.object({
   shoppedOn: z.string().min(1, "Choose a date"),
   notes: noteField(1000),
   items: z
-    .array(z.object({ item: itemField, quantity: amountField, unit: unitField, totalPrice: optionalMoneyField }))
+    .array(z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField }))
     .min(1, "Add at least one item")
     .max(200),
 })
 type Values = z.input<typeof schema>
-const BLANK: Values["items"][number] = { item: { name: "" }, quantity: "1", unit: "piece", totalPrice: "" }
+const BLANK: Values["items"][number] = { item: { name: "" }, description: "", quantity: "1", unit: "piece", totalPrice: "" }
+
+type Line = Values["items"][number]
+/** A new item, or one with no number yet: the rows where someone may not know what to put. */
+const unsettled = ({ item, quantity }: Line) => !item.itemId || !(toNumber(quantity) > 0)
+/** Reads the row back, so it is clear what the number and unit mean together. */
+function LineInWords({ line, currency }: { line: Line; currency: string }) {
+  const [quantity, price] = [toNumber(line.quantity), toNumber(line.totalPrice)]
+  if (!line.item.name.trim() || !(quantity > 0) || !(price > 0)) return null
+  return (
+    <p className="mt-2.5 text-xs break-words text-fg-muted" data-cy="trip-line-words">
+      {formatQuantity(quantity, line.unit)} of {line.item.name.trim()} for {formatMoney(price, currency)} in all
+    </p>
+  )
+}
 
 /** For shopping done without a list, or before the app. */
 export default function RecordTripPage() {
@@ -119,10 +135,29 @@ export default function RecordTripPage() {
                         <Trash2 className="size-5" aria-hidden />
                       </IconButton>
                     </div>
-                    <Input label="Amount" inputMode="decimal" autoComplete="off" {...register(`items.${i}.quantity`)} error={error?.quantity?.message} data-cy="trip-quantity" />
+                    <Input label="How many" inputMode="decimal" autoComplete="off" {...register(`items.${i}.quantity`)} error={error?.quantity?.message} data-cy="trip-quantity" />
                     <UnitSelect {...register(`items.${i}.unit`)} error={error?.unit?.message} data-cy="trip-unit" />
                     <Input label="Total paid" prefix={currencySymbol(currency)} inputMode="decimal" autoComplete="off" {...register(`items.${i}.totalPrice`)} error={error?.totalPrice?.message} data-cy="trip-price" />
+                    <Input
+                      label="Description (optional)"
+                      placeholder="e.g. long grain, foreign"
+                      autoComplete="off"
+                      className="col-span-full md:order-last"
+                      {...register(`items.${i}.description`)}
+                      error={error?.description?.message}
+                      data-cy="trip-description"
+                    />
                   </div>
+                  {lines[i] && <LineInWords line={lines[i]} currency={currency} />}
+                  {lines[i] && unsettled(lines[i]) && (
+                    <AmountHelp
+                      name={lines[i].item.name}
+                      onPick={(quantity, unit) => {
+                        setValue(`items.${i}.quantity`, asText(quantity), { shouldDirty: true, shouldValidate: true })
+                        setValue(`items.${i}.unit`, unit, { shouldDirty: true, shouldValidate: true })
+                      }}
+                    />
+                  )}
                   {lines[i] && <AiFieldMark mark={marks[rowKey(lines[i])]} value={rowValue(lines[i])} />}
                 </li>
               )

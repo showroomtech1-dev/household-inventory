@@ -1,11 +1,12 @@
 import { Download } from "lucide-react"
 import { Link } from "react-router-dom"
+import { useCan } from "../../hooks/useCan"
 import { useInstallApp } from "../../hooks/useInstallApp"
 import { promptInstall } from "../../lib/pwa"
 import { cn } from "../../utils/cn"
 import { Button } from "../shared/Button"
 import { Modal } from "../shared/Modal"
-import { isActive, MORE } from "./navigation"
+import { allowed, isActive, MORE } from "./navigation"
 
 interface Props {
   open: boolean
@@ -15,10 +16,11 @@ interface Props {
 }
 export function MoreSheet({ open, onClose, pathname, unread }: Props) {
   const install = useInstallApp()
+  const can = useCan()
   return (
     <Modal open={open} onClose={onClose} title="More" data-cy="more-sheet">
       <nav aria-label="More" className="grid grid-cols-3 gap-2.5">
-        {MORE.map((item) => {
+        {allowed(MORE, can).map((item) => {
           const active = isActive(item.to, pathname)
           return (
             <Link

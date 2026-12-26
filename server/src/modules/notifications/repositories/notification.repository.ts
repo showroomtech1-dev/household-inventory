@@ -26,7 +26,7 @@ export class NotificationRepository extends BaseRepository<Notification> {
          INSERT INTO notifications (user_id, household_id, type, title, body, link_path, item_id, dedupe_key)
          SELECT u.id, $1::uuid, $3::varchar, $4::varchar, $5::varchar, $6::varchar, $7::uuid, $8::varchar FROM users u
            LEFT JOIN notification_preferences p ON p.user_id = u.id AND p.type = $3::varchar
-          WHERE (u.household_id = $1::uuid OR u.sample_household_id = $1::uuid) AND ($2::uuid IS NULL OR u.id = $2::uuid) AND u.deleted_at IS NULL AND COALESCE(p.in_app, true)
+          WHERE (u.sample_household_id = $1::uuid OR EXISTS (SELECT 1 FROM household_members m WHERE m.user_id = u.id AND m.household_id = $1::uuid)) AND ($2::uuid IS NULL OR u.id = $2::uuid) AND u.deleted_at IS NULL AND COALESCE(p.in_app, true)
          ON CONFLICT (user_id, dedupe_key) DO NOTHING RETURNING id, user_id)
        INSERT INTO notification_deliveries (notification_id)
        SELECT a.id FROM added a JOIN households h ON h.id = $1::uuid AND NOT h.is_sample

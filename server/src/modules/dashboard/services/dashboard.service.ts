@@ -1,3 +1,4 @@
+import { can } from "../../../config/permissions";
 import type { Actor } from "../../../shared/http/actor";
 import { todayIn } from "../../../shared/utils/dates";
 import { ReportRepository } from "../../insights/repositories/report.repository";
@@ -23,25 +24,31 @@ export class DashboardService {
     private readonly reports = ReportRepository.Instance,
   ) {}
 
-  async overview(actor: Actor) {
-    const today = todayIn(actor.timeZone);
+  /** What the household spends, and nothing at all for someone who may not see it. */
+  private async spending(actor: Actor, today: string) {
+    if (!can(actor, "report.read")) return null;
     // Six months, so the dashboard can show this month in context.
-    const [stock, lists, trips, monthly] = await Promise.all([
-      this.inventory.summary(actor),
-      this.lists.list(actor, { status: "active", page: 1, limit: 20 }),
+    const [trips, monthly, priceChanges] = await Promise.all([
       this.trips.list(actor, { page: 1, limit: 1 }),
       this.reports.monthly({ householdId: actor.householdId, from: monthStart(today, 5), to: today }),
+      this.prices.changes(actor, { since: monthStart(today, 3), increasesOnly: false, limit: 5 }),
     ]);
-    const [priceChanges, reminders] = await Promise.all([this.prices.changes(actor, { since: monthStart(today, 3), increasesOnly: false, limit: 5 }), this.reminders.list(actor, { status: "pending", page: 1, limit: 3 })]);
+    return { lastTrip: trips.data[0] ?? null, thisMonth: monthly.at(-1)?.spent ?? 0, lastMonth: monthly.at(-2)?.spent ?? 0, monthly, priceChanges };
+  }
+
+  async overview(actor: Actor) {
+    const today = todayIn(actor.timeZone);
+    const [stock, lists, spending, reminders] = await Promise.all([
+      this.inventory.summary(actor),
+      this.lists.list(actor, { status: "active", page: 1, limit: 20 }),
+      this.spending(actor, today),
+      this.reminders.list(actor, { status: "pending", page: 1, limit: 3 }),
+    ]);
     return {
       stock,
       pendingListItems: lists.data.reduce((n, l) => n + l.itemCount - l.purchasedCount, 0),
       currentList: lists.data[0] ?? null,
-      lastTrip: trips.data[0] ?? null,
-      spentThisMonth: monthly.at(-1)?.spent ?? 0,
-      spentLastMonth: monthly.at(-2)?.spent ?? 0,
-      monthly,
-      priceChanges,
+      spending,
       reminders: reminders.data,
     };
   }

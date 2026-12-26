@@ -7,4 +7,4 @@ import * as s from "../validators/insight.schema";
 export const insightRoutes = Router()
   .get("/suggestions", authorise("insight.read"), validate(s.suggestionsSchema), C.suggestions)
   .get("/suggestions/ingredients", authorise("insight.read"), C.frequentIngredients)
-  .get("/reports", authorise("insight.read"), validate(s.reportSchema), C.report);
+  .get("/reports", authorise("report.read"), validate(s.reportSchema), C.report);

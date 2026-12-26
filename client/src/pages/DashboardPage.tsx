@@ -16,8 +16,9 @@ import { Page, PageHeader, RowList, Section } from "../components/shared/Layout"
 import { EmptyState, QueryState, RowSkeletons, Skeleton } from "../components/shared/States"
 import { TripRow } from "../components/trips/TripRow"
 import { useAuth } from "../contexts/AuthContext"
+import { useCan } from "../hooks/useCan"
 import { useDashboard, useSuggestions } from "../hooks/useInsights"
-import type { Dashboard } from "../types/insight.types"
+import type { Spending as SpendingData } from "../types/insight.types"
 import type { Reminder } from "../types/notification.types"
 import { formatDateTime, formatMonth, todayIn } from "../utils/formatDate"
 import { plural, REPEAT_LABELS } from "../utils/labels"
@@ -55,17 +56,17 @@ function Suggested({ firstUse }: { firstUse: boolean }) {
   )
 }
 
-function Spending({ data }: { data: Dashboard }) {
+function Spending({ data }: { data: SpendingData }) {
   const { currency, timeZone } = useAuth()
   const money = (n: number) => formatMoney(n, currency)
-  const gap = data.spentThisMonth - data.spentLastMonth
+  const gap = data.thisMonth - data.lastMonth
   const month = formatMonth(todayIn(timeZone), "MMMM")
   return (
     <Section title={`Spent in ${month}`} action={seeAll("/reports", "Reports")}>
       <Card>
-        <p className="font-sans text-5xl font-bold tracking-tight text-fg">{money(data.spentThisMonth)}</p>
+        <p className="font-sans text-5xl font-bold tracking-tight text-fg">{money(data.thisMonth)}</p>
         <p className="mt-1.5 mb-4 text-sm text-fg-muted">
-          {data.spentLastMonth === 0 ? "Nothing was recorded last month." : gap === 0 ? "The same as all of last month." : `${money(Math.abs(gap))} ${gap > 0 ? "more" : "less"} than all of last month.`}
+          {data.lastMonth === 0 ? "Nothing was recorded last month." : gap === 0 ? "The same as all of last month." : `${money(Math.abs(gap))} ${gap > 0 ? "more" : "less"} than all of last month.`}
         </p>
         <ColumnChart
           title="Spending by month"
@@ -131,7 +132,10 @@ export default function DashboardPage() {
   const close = () => setDialog(null)
   const hour = Number(new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone }).format(new Date()))
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
-  const firstUse = Boolean(data && data.stock.total === 0 && !data.currentList && !data.lastTrip)
+  const manages = useCan()("list.manage")
+  const spending = data?.spending
+  // Setting a household up is for those who run it.
+  const firstUse = Boolean(manages && data && data.stock.total === 0 && !data.currentList && !spending?.lastTrip)
 
   return (
     <Page>
@@ -143,7 +147,7 @@ export default function DashboardPage() {
             {!firstUse && (
               <>
                 <div className="min-w-0 lg:col-span-2">
-                  <CurrentList list={data.currentList} pending={data.pendingListItems} onCreate={() => setDialog("list")} />
+                  <CurrentList list={data.currentList} pending={data.pendingListItems} onCreate={manages ? () => setDialog("list") : undefined} />
                 </div>
                 <Section title="At home" action={seeAll("/inventory", plural(data.stock.total, "item"))}>
                   <StockShelf stock={data.stock} />
@@ -157,26 +161,30 @@ export default function DashboardPage() {
               <>
                 <div className="min-w-0 space-y-7 lg:col-span-2">
                   <Suggested firstUse={firstUse} />
-                  <Spending data={data} />
+                  {spending && <Spending data={spending} />}
                 </div>
                 <div className="min-w-0 space-y-7">
                   <Reminders items={data.reminders} onAdd={() => setDialog("reminder")} />
-                  <Section title="Last shopping trip" action={data.lastTrip ? seeAll("/history") : undefined}>
-                    {data.lastTrip ? (
-                      <RowList>
-                        <TripRow trip={data.lastTrip} />
-                      </RowList>
-                    ) : (
-                      <EmptyState compact title="No trips recorded" message="Finish a list or record a past trip, and it shows here." />
-                    )}
-                  </Section>
-                  <Section title="Recent price changes" action={data.priceChanges.length ? seeAll("/prices") : undefined}>
-                    {data.priceChanges.length ? (
-                      <PriceChangeList items={data.priceChanges} />
-                    ) : (
-                      <EmptyState compact icon={<Tag aria-hidden />} title="No changes yet" message="Buy the same item twice, with its price, and the change shows here." />
-                    )}
-                  </Section>
+                  {spending && (
+                    <>
+                      <Section title="Last shopping trip" action={spending.lastTrip ? seeAll("/history") : undefined}>
+                        {spending.lastTrip ? (
+                          <RowList>
+                            <TripRow trip={spending.lastTrip} />
+                          </RowList>
+                        ) : (
+                          <EmptyState compact title="No trips recorded" message="Finish a list or record a past trip, and it shows here." />
+                        )}
+                      </Section>
+                      <Section title="Recent price changes" action={spending.priceChanges.length ? seeAll("/prices") : undefined}>
+                        {spending.priceChanges.length ? (
+                          <PriceChangeList items={spending.priceChanges} />
+                        ) : (
+                          <EmptyState compact icon={<Tag aria-hidden />} title="No changes yet" message="Buy the same item twice, with its price, and the change shows here." />
+                        )}
+                      </Section>
+                    </>
+                  )}
                 </div>
               </>
             )}

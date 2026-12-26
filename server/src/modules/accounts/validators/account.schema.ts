@@ -2,7 +2,7 @@ import { z } from "zod";
 import { OTP } from "../../../config/constants";
 import { timeZone, trimmed } from "../../../shared/utils/zod";
 
-const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
+export const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
 /** bcrypt reads only the first 72 bytes. */
 const password = z.string().min(8, "Use at least 8 characters").max(72, "Use at most 72 characters");
 const code = z

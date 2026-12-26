@@ -9,4 +9,5 @@ export const useAiStatus = (feature?: AiFeature) => useApiQuery(["ai", "status",
 const draft = { silentError: true, invalidate: AFFECTS.ai }
 export const useMealDraft = () => useApiMutation(AiEndpoints.draftMeal, draft)
 export const useListDraft = () => useApiMutation(AiEndpoints.draftList, draft)
+export const useUnitHint = () => useApiMutation(AiEndpoints.suggestUnits, draft)
 export const useReceiptDraft = () => useApiMutation(AiEndpoints.draftReceipt, draft)

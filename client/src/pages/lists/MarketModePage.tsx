@@ -10,6 +10,7 @@ import { Modal } from "../../components/shared/Modal"
 import { MarketSelect } from "../../components/shared/Pickers"
 import { EmptyState, ErrorState, Spinner } from "../../components/shared/States"
 import { useAuth } from "../../contexts/AuthContext"
+import { useCan } from "../../hooks/useCan"
 import { useList, useListMarket } from "../../hooks/useLists"
 import { useOnline } from "../../hooks/useOnline"
 import { usePurchases } from "../../hooks/usePurchases"
@@ -23,6 +24,8 @@ import { formatMoney } from "../../utils/money"
 export default function MarketModePage() {
   const { id = "" } = useParams()
   const { currency, me } = useAuth()
+  const can = useCan()
+  const finishes = can("trip.manage")
   const query = useList(id)
   const { list, setPurchase, unsaved, pending } = usePurchases(id, query.data)
   const setMarket = useListMarket(id)
@@ -51,7 +54,11 @@ export default function MarketModePage() {
     return (
       <main className="mx-auto grid min-h-dvh max-w-md place-content-center gap-3 p-4">
         {list ? (
-          <EmptyState title="This list is finished" message="The trip is saved in your shopping history." action={<ButtonLink to={list.tripId ? `/history/${list.tripId}` : "/lists"}>View the trip</ButtonLink>} />
+          <EmptyState
+            title="This list is finished"
+            message="The trip has been saved."
+            action={<ButtonLink to={list.tripId && can("trip.read") ? `/history/${list.tripId}` : "/lists"}>{list.tripId && can("trip.read") ? "View the trip" : "Back to lists"}</ButtonLink>}
+          />
         ) : (
           <ErrorState message={query.error ?? "This list was deleted."} onRetry={query.refresh} />
         )}
@@ -77,16 +84,20 @@ export default function MarketModePage() {
               <Plus className="size-6" aria-hidden />
             </IconButton>
           </div>
-          <MarketSelect
-            hideLabel
-            label="Where are you shopping?"
-            placeholder="Where are you shopping?"
-            value={list.marketId ?? ""}
-            onChange={(marketId) => setMarket.run(marketId || null)}
-            creatable
-            className="mt-1.5"
-            data-cy="market-select"
-          />
+          {can("list.manage") ? (
+            <MarketSelect
+              hideLabel
+              label="Where are you shopping?"
+              placeholder="Where are you shopping?"
+              value={list.marketId ?? ""}
+              onChange={(marketId) => setMarket.run(marketId || null)}
+              creatable
+              className="mt-1.5"
+              data-cy="market-select"
+            />
+          ) : (
+            list.marketName && <p className="mt-1 text-sm text-on-deep-muted">{list.marketName}</p>
+          )}
           <div className="mt-3 flex items-center justify-between gap-3 text-sm">
             <span>
               <strong className="font-semibold">{left}</strong> to buy
@@ -111,7 +122,7 @@ export default function MarketModePage() {
         {list.itemCount > 0 && !groups.length && (
           <div className="mb-6 rounded-3xl bg-success-soft p-6 text-center">
             <p className="font-display text-xl font-semibold text-success">Everything's bought</p>
-            <p className="mt-1 text-sm text-fg-muted">Finish shopping to save this trip.</p>
+            <p className="mt-1 text-sm text-fg-muted">{finishes ? "Finish shopping to save this trip." : "An owner or manager can finish the list and save the trip."}</p>
           </div>
         )}
         {groups.map((g) => (
@@ -136,9 +147,11 @@ export default function MarketModePage() {
               {formatMoney(list.spent, currency)}
             </p>
           </div>
-          <Button size="lg" disabled={list.purchasedCount === 0} onClick={() => setDialog("finish")} data-cy="market-finish">
-            Finish
-          </Button>
+          {finishes && (
+            <Button size="lg" disabled={list.purchasedCount === 0} onClick={() => setDialog("finish")} data-cy="market-finish">
+              Finish
+            </Button>
+          )}
         </div>
       </div>
       <Modal open={dialog === "add"} onClose={() => setDialog(null)} title="Add an item" data-cy="market-add-dialog">
