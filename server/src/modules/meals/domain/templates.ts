@@ -1,0 +1,148 @@
+import type { Unit } from "../../../shared/domain/units";
+
+export interface MealTemplate {
+  key: string;
+  name: string;
+  servings: number;
+  ingredients: [name: string, quantity: number, unit: Unit][];
+}
+
+/** Starting points only: every quantity is a suggestion the person can change after adding the meal. */
+export const MEAL_TEMPLATES: MealTemplate[] = [
+  {
+    key: "jollof-rice",
+    name: "Jollof Rice",
+    servings: 6,
+    ingredients: [
+      ["Rice", 1, "kg"],
+      ["Tomatoes", 6, "piece"],
+      ["Red bell pepper", 3, "piece"],
+      ["Scotch bonnet", 3, "piece"],
+      ["Onion", 3, "bulb"],
+      ["Tomato paste", 2, "sachet"],
+      ["Groundnut oil", 0.3, "litre"],
+      ["Chicken", 1, "kg"],
+      ["Seasoning cubes", 1, "pack"],
+      ["Curry powder", 1, "tbsp"],
+      ["Thyme", 1, "tsp"],
+      ["Salt", 1, "tsp"],
+    ],
+  },
+  {
+    key: "egusi-soup",
+    name: "Egusi Soup",
+    servings: 6,
+    ingredients: [
+      ["Egusi", 2, "cup"],
+      ["Palm oil", 1, "bottle"],
+      ["Crayfish", 1, "cup"],
+      ["Stockfish", 4, "piece"],
+      ["Meat", 1, "kg"],
+      ["Pepper", 5, "piece"],
+      ["Onion", 2, "bulb"],
+      ["Seasoning", 2, "pack"],
+      ["Vegetables", 2, "bunch"],
+    ],
+  },
+  {
+    key: "afang-soup",
+    name: "Afang Soup",
+    servings: 6,
+    ingredients: [
+      ["Afang leaves", 3, "bunch"],
+      ["Waterleaf", 4, "bunch"],
+      ["Palm oil", 1, "bottle"],
+      ["Crayfish", 1, "cup"],
+      ["Periwinkle", 2, "cup"],
+      ["Meat", 1, "kg"],
+      ["Stockfish", 3, "piece"],
+      ["Pepper", 5, "piece"],
+      ["Seasoning cubes", 1, "pack"],
+      ["Salt", 1, "tsp"],
+    ],
+  },
+  {
+    key: "fried-rice",
+    name: "Fried Rice",
+    servings: 6,
+    ingredients: [
+      ["Rice", 1, "kg"],
+      ["Carrots", 5, "piece"],
+      ["Green beans", 2, "cup"],
+      ["Green pepper", 2, "piece"],
+      ["Sweet corn", 1, "tin"],
+      ["Liver", 0.5, "kg"],
+      ["Onion", 2, "bulb"],
+      ["Groundnut oil", 0.25, "litre"],
+      ["Curry powder", 2, "tbsp"],
+      ["Thyme", 1, "tsp"],
+      ["Seasoning cubes", 1, "pack"],
+    ],
+  },
+  {
+    key: "beans-and-plantain",
+    name: "Beans and Plantain",
+    servings: 5,
+    ingredients: [
+      ["Beans", 1, "kg"],
+      ["Plantain", 5, "piece"],
+      ["Palm oil", 0.3, "litre"],
+      ["Onion", 2, "bulb"],
+      ["Pepper", 4, "piece"],
+      ["Crayfish", 0.5, "cup"],
+      ["Dry fish", 2, "piece"],
+      ["Seasoning cubes", 1, "pack"],
+      ["Salt", 1, "tsp"],
+    ],
+  },
+  {
+    key: "oha-soup",
+    name: "Oha Soup",
+    servings: 6,
+    ingredients: [
+      ["Oha leaves", 3, "bunch"],
+      ["Uziza leaves", 1, "bunch"],
+      ["Cocoyam", 8, "piece"],
+      ["Palm oil", 1, "bottle"],
+      ["Meat", 1, "kg"],
+      ["Stockfish", 3, "piece"],
+      ["Dry fish", 2, "piece"],
+      ["Crayfish", 1, "cup"],
+      ["Ogiri", 1, "piece"],
+      ["Pepper", 4, "piece"],
+      ["Seasoning cubes", 1, "pack"],
+    ],
+  },
+  {
+    key: "white-soup",
+    name: "White Soup",
+    servings: 5,
+    ingredients: [
+      ["Yam", 1, "tuber"],
+      ["Goat meat", 1, "kg"],
+      ["Catfish", 2, "piece"],
+      ["Crayfish", 1, "cup"],
+      ["Uziza seed", 1, "tbsp"],
+      ["Uda", 2, "piece"],
+      ["Utazi leaves", 1, "bunch"],
+      ["Pepper", 4, "piece"],
+      ["Seasoning cubes", 1, "pack"],
+      ["Salt", 1, "tsp"],
+    ],
+  },
+  {
+    key: "pepper-soup",
+    name: "Pepper Soup",
+    servings: 4,
+    ingredients: [
+      ["Goat meat", 1, "kg"],
+      ["Pepper soup spice", 2, "tbsp"],
+      ["Scotch bonnet", 4, "piece"],
+      ["Onion", 1, "bulb"],
+      ["Utazi leaves", 1, "bunch"],
+      ["Crayfish", 0.5, "cup"],
+      ["Seasoning cubes", 1, "pack"],
+      ["Salt", 1, "tsp"],
+    ],
+  },
+];

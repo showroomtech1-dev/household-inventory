@@ -1,0 +1,190 @@
+import { BellPlus, Sparkles, Tag } from "lucide-react"
+import { useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+import { ColumnChart } from "../components/charts/ColumnChart"
+import { CurrentList } from "../components/insights/CurrentList"
+import { PriceChangeList } from "../components/insights/PriceChangeList"
+import { QuickActions } from "../components/insights/QuickActions"
+import { StockShelf } from "../components/insights/StockShelf"
+import { SuggestionList } from "../components/insights/SuggestionList"
+import { WelcomePanel } from "../components/insights/WelcomePanel"
+import { ListForm } from "../components/lists/ListForm"
+import { ReminderForm } from "../components/notifications/ReminderForm"
+import { Button } from "../components/shared/Button"
+import { Card } from "../components/shared/Display"
+import { Page, PageHeader, RowList, Section } from "../components/shared/Layout"
+import { EmptyState, QueryState, RowSkeletons, Skeleton } from "../components/shared/States"
+import { TripRow } from "../components/trips/TripRow"
+import { useAuth } from "../contexts/AuthContext"
+import { useDashboard, useSuggestions } from "../hooks/useInsights"
+import type { Dashboard } from "../types/insight.types"
+import type { Reminder } from "../types/notification.types"
+import { formatDateTime, formatMonth, todayIn } from "../utils/formatDate"
+import { plural, REPEAT_LABELS } from "../utils/labels"
+import { compactMoney, formatMoney } from "../utils/money"
+
+const seeAll = (to: string, label = "See all") => (
+  <Link to={to} className="text-sm font-semibold text-link hover:underline">
+    {label}
+  </Link>
+)
+
+function Suggested({ firstUse }: { firstUse: boolean }) {
+  const { data, loading, error, refresh } = useSuggestions()
+  if (firstUse) return null
+  return (
+    <Section title="You may need to buy" description="Worked out from your own stock and shopping trips.">
+      <QueryState
+        loading={loading}
+        error={error}
+        onRetry={refresh}
+        empty={!data?.items.length}
+        skeleton={<RowSkeletons count={3} />}
+        emptyState={
+          <EmptyState
+            compact
+            icon={<Sparkles aria-hidden />}
+            title="Nothing to suggest"
+            message={(data?.tripCount ?? 0) < 3 ? "Suggestions sharpen once you've recorded about three shopping trips." : "Nothing is low, finished or due for its usual restock."}
+          />
+        }
+      >
+        <SuggestionList items={data?.items ?? []} />
+      </QueryState>
+    </Section>
+  )
+}
+
+function Spending({ data }: { data: Dashboard }) {
+  const { currency, timeZone } = useAuth()
+  const money = (n: number) => formatMoney(n, currency)
+  const gap = data.spentThisMonth - data.spentLastMonth
+  const month = formatMonth(todayIn(timeZone), "MMMM")
+  return (
+    <Section title={`Spent in ${month}`} action={seeAll("/reports", "Reports")}>
+      <Card>
+        <p className="font-sans text-5xl font-bold tracking-tight text-fg">{money(data.spentThisMonth)}</p>
+        <p className="mt-1.5 mb-4 text-sm text-fg-muted">
+          {data.spentLastMonth === 0 ? "Nothing was recorded last month." : gap === 0 ? "The same as all of last month." : `${money(Math.abs(gap))} ${gap > 0 ? "more" : "less"} than all of last month.`}
+        </p>
+        <ColumnChart
+          title="Spending by month"
+          headings={["Month", "Spent"]}
+          format={money}
+          axisFormat={(n) => compactMoney(n, currency)}
+          data={data.monthly.map((m) => ({ key: m.month, label: formatMonth(m.month), name: formatMonth(m.month, "MMMM yyyy"), value: m.spent, detail: plural(m.trips, "trip") }))}
+        />
+      </Card>
+    </Section>
+  )
+}
+
+function Reminders({ items, onAdd }: { items: Reminder[]; onAdd: () => void }) {
+  const { timeZone } = useAuth()
+  return (
+    <Section title="Upcoming reminders" action={items.length ? seeAll("/notifications?tab=reminders") : undefined}>
+      {items.length ? (
+        <RowList>
+          {items.map((r) => (
+            <li key={r.id} className="px-4 py-3">
+              <p className="text-sm font-semibold text-fg">{r.title}</p>
+              <p className="text-xs text-fg-muted">
+                {formatDateTime(r.remindAt, timeZone)}
+                {r.repeat !== "none" && `, ${REPEAT_LABELS[r.repeat].toLowerCase()}`}
+              </p>
+            </li>
+          ))}
+        </RowList>
+      ) : (
+        <EmptyState
+          compact
+          title="No reminders set"
+          message="Get a nudge before market day."
+          action={
+            <Button size="sm" variant="secondary" onClick={onAdd} icon={<BellPlus className="size-4" aria-hidden />} data-cy="dashboard-add-reminder">
+              Set a reminder
+            </Button>
+          }
+        />
+      )}
+    </Section>
+  )
+}
+
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="grid gap-6 lg:grid-cols-3">
+      <Skeleton className="h-56 rounded-3xl lg:col-span-2" />
+      <Skeleton className="h-56 rounded-2xl" />
+      <Skeleton className="h-28 rounded-2xl lg:col-span-3" />
+      <Skeleton className="h-72 rounded-2xl lg:col-span-2" />
+      <Skeleton className="h-72 rounded-2xl" />
+    </div>
+  )
+}
+
+export default function DashboardPage() {
+  const { me, timeZone } = useAuth()
+  const { data, loading, error, refresh } = useDashboard()
+  const navigate = useNavigate()
+  const [dialog, setDialog] = useState<"list" | "reminder" | null>(null)
+  const close = () => setDialog(null)
+  const hour = Number(new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone }).format(new Date()))
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
+  const firstUse = Boolean(data && data.stock.total === 0 && !data.currentList && !data.lastTrip)
+
+  return (
+    <Page>
+      <PageHeader title={`${greeting}, ${me!.fullName.split(" ")[0]}`} description={me!.household.name} />
+      <QueryState loading={loading} error={error} onRetry={refresh} skeleton={<DashboardSkeleton />}>
+        {data && (
+          <div className="grid gap-x-6 gap-y-7 lg:grid-cols-3">
+            {firstUse && <WelcomePanel onCreateList={() => setDialog("list")} />}
+            {!firstUse && (
+              <>
+                <div className="min-w-0 lg:col-span-2">
+                  <CurrentList list={data.currentList} pending={data.pendingListItems} onCreate={() => setDialog("list")} />
+                </div>
+                <Section title="At home" action={seeAll("/inventory", plural(data.stock.total, "item"))}>
+                  <StockShelf stock={data.stock} />
+                </Section>
+              </>
+            )}
+            <div className="min-w-0 lg:col-span-3">
+              <QuickActions onCreateList={() => setDialog("list")} />
+            </div>
+            {!firstUse && (
+              <>
+                <div className="min-w-0 space-y-7 lg:col-span-2">
+                  <Suggested firstUse={firstUse} />
+                  <Spending data={data} />
+                </div>
+                <div className="min-w-0 space-y-7">
+                  <Reminders items={data.reminders} onAdd={() => setDialog("reminder")} />
+                  <Section title="Last shopping trip" action={data.lastTrip ? seeAll("/history") : undefined}>
+                    {data.lastTrip ? (
+                      <RowList>
+                        <TripRow trip={data.lastTrip} />
+                      </RowList>
+                    ) : (
+                      <EmptyState compact title="No trips recorded" message="Finish a list or record a past trip, and it shows here." />
+                    )}
+                  </Section>
+                  <Section title="Recent price changes" action={data.priceChanges.length ? seeAll("/prices") : undefined}>
+                    {data.priceChanges.length ? (
+                      <PriceChangeList items={data.priceChanges} />
+                    ) : (
+                      <EmptyState compact icon={<Tag aria-hidden />} title="No changes yet" message="Buy the same item twice, with its price, and the change shows here." />
+                    )}
+                  </Section>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </QueryState>
+      <ListForm open={dialog === "list"} onClose={close} onSaved={(id) => void navigate(`/lists/${id}`)} />
+      <ReminderForm open={dialog === "reminder"} onClose={close} />
+    </Page>
+  )
+}

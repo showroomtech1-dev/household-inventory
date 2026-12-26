@@ -1,0 +1,42 @@
+import type { Request, Response } from "express";
+import { authUser, input } from "../../../shared/http/request";
+import { ApiResponse } from "../../../shared/response/apiResponse";
+import { TripService } from "../services/trip.service";
+import { TripCorrectionService } from "../services/tripCorrection.service";
+import * as s from "../validators/trip.schema";
+
+const trips = TripService.Instance;
+
+export class TripController {
+  static async list(req: Request, res: Response): Promise<void> {
+    const { query } = input(req, s.listTripsSchema);
+    const result = await trips.list(authUser(req), query);
+    res.json(ApiResponse.ok("Shopping history fetched", result.data, result.meta));
+  }
+  static async detail(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.tripIdSchema);
+    res.json(ApiResponse.ok("Shopping trip fetched", await trips.detail(authUser(req), params.id)));
+  }
+  static async create(req: Request, res: Response): Promise<void> {
+    const { body } = input(req, s.createTripSchema);
+    res.status(201).json(ApiResponse.created("Shopping trip saved", await trips.create(authUser(req), body)));
+  }
+  static async completeList(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.completeListSchema);
+    res.status(201).json(ApiResponse.created("Shopping trip saved", await trips.completeList(authUser(req), params.id, body)));
+  }
+  static async stock(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.stockTripSchema);
+    res.json(ApiResponse.ok("Household stock updated", await trips.stock(authUser(req), params.id, body)));
+  }
+  static async update(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.updateTripSchema);
+    await TripCorrectionService.Instance.updateTrip(authUser(req), params.id, body);
+    res.json(ApiResponse.ok("Trip corrected", null));
+  }
+  static async correctItem(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.correctTripItemSchema);
+    await TripCorrectionService.Instance.correctItem(authUser(req), params.id, params.itemId, body);
+    res.json(ApiResponse.ok("Item corrected", null));
+  }
+}

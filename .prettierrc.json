@@ -1,0 +1,4 @@
+{
+  "printWidth": 240,
+  "overrides": [{ "files": "client/**/*.{ts,tsx,css}", "options": { "semi": false } }]
+}

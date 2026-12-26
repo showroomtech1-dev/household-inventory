@@ -1,0 +1,213 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+
+/*
+ * HomeStock design tokens: the single source of truth for colour, type and depth.
+ *
+ *   Hibiscus (zobo) maroon   brand: primary buttons, links, the active place
+ *   Plantain yellow          accent: the current list, highlights. Never text.
+ *   Ugu green / pepper red   stock state only: in stock / finished. Amber is running low.
+ *
+ * Use the semantic names (bg-surface, text-fg-muted, border-line), never raw palette classes.
+ * Every colour has a .dark value. State is never colour alone: pair it with a word or the jar icon.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Figtree Variable", "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control: var(--control);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-link: var(--link);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-deep: var(--deep);
+  --color-deep-raised: var(--deep-raised);
+  --color-on-deep: var(--on-deep);
+  --color-on-deep-muted: var(--on-deep-muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-solid: var(--danger-solid);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-grid: var(--chart-grid);
+
+  --shadow-card: 0 1px 2px rgb(61 18 38 / 0.05);
+  --shadow-pop: 0 8px 28px rgb(42 26 32 / 0.16);
+  --shadow-modal: 0 20px 60px rgb(42 26 32 / 0.28);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-sheet-up: sheet-up 0.28s var(--ease-out);
+  --animate-pop-in: pop-in 0.18s var(--ease-out);
+  --animate-fade-in: fade-in 0.2s ease-out;
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f8f5f4;
+  --surface: #ffffff;
+  --subtle: #f3eeed;
+  --line: #e9e1e0;
+  --line-strong: #d8cccb;
+  --control: #998a8c;
+  --fg: #2a1a20;
+  --fg-muted: #635159;
+  --fg-subtle: #75646b;
+  --link: #8a1f4b;
+  --brand: #8a1f4b;
+  --brand-hover: #73183d;
+  --brand-soft: #f9ebf0;
+  --on-brand: #ffffff;
+  --deep: #3d1226;
+  --deep-raised: #56203a;
+  --on-deep: #fdf4f7;
+  --on-deep-muted: #d9b8c6;
+  --accent: #f2b72e;
+  --accent-soft: #fdf2d4;
+  --on-accent: #3a2600;
+  --success: #1b6d42;
+  --success-soft: #e4f2e9;
+  --warning: #865300;
+  --warning-soft: #fdf0d2;
+  --danger: #ae261d;
+  --danger-soft: #fbe9e7;
+  --danger-solid: #b3261e;
+  --info: #28597f;
+  --info-soft: #e7eff6;
+  --chart-1: #a8265c;
+  --chart-grid: #ece4e3;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #151012;
+  --surface: #1f181b;
+  --subtle: #2a2125;
+  --line: #372b30;
+  --line-strong: #4a3b41;
+  --control: #83717a;
+  --fg: #f5edef;
+  --fg-muted: #c4b2ba;
+  --fg-subtle: #a5929a;
+  --link: #f0a0bf;
+  --brand: #e588ad;
+  --brand-hover: #efa3c0;
+  --brand-soft: #3a1c29;
+  --on-brand: #2a0a18;
+  --deep: #260c18;
+  --deep-raised: #3f1a2b;
+  --on-deep: #fbeef3;
+  --on-deep-muted: #cda9b8;
+  --accent: #f0ba3f;
+  --accent-soft: #3b2d10;
+  --on-accent: #2b1c00;
+  --success: #7fd0a1;
+  --success-soft: #16301f;
+  --warning: #f0c067;
+  --warning-soft: #38290c;
+  --danger: #f59d93;
+  --danger-soft: #3d1815;
+  --danger-solid: #c23a30;
+  --info: #9ec5e6;
+  --info-soft: #172a3a;
+  --chart-1: #d9588a;
+  --chart-grid: #33282d;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas font-sans text-fg antialiased;
+    min-height: 100dvh;
+  }
+  button,
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+/* 16px text on phones, so iOS doesn't zoom in on focus. */
+@utility control {
+  @apply w-full rounded-xl border border-control bg-surface px-3.5 text-base text-fg transition-colors placeholder:text-fg-subtle hover:border-fg-muted focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand/35 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger sm:text-sm;
+}
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

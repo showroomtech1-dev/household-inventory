@@ -1,0 +1,34 @@
+import { z } from "zod";
+import { paginationQuery } from "../../../shared/pagination/paginate";
+import { hasItemRef, idParams, isoDate, ITEM_REF_ERROR, itemRef, money, note, quantity, unit, uuid } from "../../../shared/utils/zod";
+
+/** Dates are compared a day ahead of UTC so nobody east of Greenwich is told that today is in the future. */
+const shoppedOn = isoDate.refine((d) => Date.parse(d) <= Date.now() + 14 * 3_600_000, "The date can't be in the future");
+const line = z.object({ ...itemRef, quantity, unit, totalPrice: money.nullish() }).refine(hasItemRef, ITEM_REF_ERROR);
+const reason = note(300);
+
+export const listTripsSchema = z.object({
+  query: z.object({ ...paginationQuery, marketId: uuid.optional(), from: isoDate.optional(), to: isoDate.optional(), search: z.string().trim().max(100).optional() }),
+});
+export const tripIdSchema = z.object({ params: idParams("id") });
+export const createTripSchema = z.object({ body: z.object({ marketId: uuid, shoppedOn, notes: note(1000), items: z.array(line).min(1, "Add at least one item").max(200) }) });
+export const completeListSchema = z.object({ params: idParams("id"), body: z.object({ marketId: uuid, shoppedOn, notes: note(1000), carryOver: z.boolean().default(true) }) });
+export const stockTripSchema = z.object({
+  params: idParams("id"),
+  body: z.object({
+    items: z
+      .array(z.object({ tripItemId: uuid, quantity, unit }))
+      .min(1, "Choose at least one item")
+      .max(200)
+      .refine((i) => new Set(i.map((x) => x.tripItemId)).size === i.length, "Each item can be confirmed once"),
+  }),
+});
+export const updateTripSchema = z.object({ params: idParams("id"), body: z.object({ marketId: uuid, shoppedOn, notes: note(1000), reason }).partial() });
+export const correctTripItemSchema = z.object({ params: idParams("id", "itemId"), body: z.object({ quantity, unit, totalPrice: money.nullable(), voided: z.boolean(), reason }).partial() });
+
+export type ListTripsQuery = z.infer<typeof listTripsSchema>["query"];
+export type CreateTripInput = z.infer<typeof createTripSchema>["body"];
+export type CompleteListInput = z.infer<typeof completeListSchema>["body"];
+export type StockTripInput = z.infer<typeof stockTripSchema>["body"];
+export type UpdateTripInput = z.infer<typeof updateTripSchema>["body"];
+export type CorrectTripItemInput = z.infer<typeof correctTripItemSchema>["body"];

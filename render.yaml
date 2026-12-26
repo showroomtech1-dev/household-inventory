@@ -1,0 +1,76 @@
+# Render Blueprint for the API only. The web app is on Vercel (client/vercel.json).
+# Values marked "sync: false" are asked for once, when the Blueprint is created.
+services:
+  - type: web
+    name: homestock-api
+    runtime: node
+    plan: free
+    # Pick the region nearest the database. It can't be changed after the service exists.
+    region: frankfurt
+    buildCommand: npm ci --include=dev --workspace server --include-workspace-root && npm --workspace server run build
+    # A failed migration stops here, and the version already running keeps serving.
+    startCommand: npm --workspace server run migration:run:prod && NODE_OPTIONS=--max-old-space-size=384 npm --workspace server run start
+    healthCheckPath: /api/v1/health
+    buildFilter:
+      paths: [server/**, package.json, package-lock.json, render.yaml]
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+
+      # The Vercel address, with no trailing slash. CORS_ORIGINS may list several, separated by commas.
+      - key: CLIENT_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+
+      # The shared database. Everything this app owns is in its own schema.
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SCHEMA
+        value: household_inventory
+      - key: DB_SSL
+        value: "true"
+      - key: DB_POOL_MAX
+        value: "5"
+
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 1h
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 30d
+
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+
+      # Render's free plan blocks SMTP ports, so mail goes through the Apps Script address there.
+      # On a paid plan, "nodemailer" works too.
+      - key: EMAIL_PROVIDER
+        value: script
+      - key: EMAIL_SCRIPT_URL
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+
+      # Locks saved AI keys. Use the same value as server/.env, or keys saved from there can't be opened here.
+      - key: AI_KEYS_SECRET
+        sync: false
+      # Who may add shared AI keys and give out AI tokens.
+      - key: PLATFORM_ADMIN_EMAILS
+        sync: false
+      - key: AI_REQUEST_TIMEOUT_MS
+        value: "90000"
+
+      # Stock alerts and reminders run inside the API process.
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: SCHEDULER_INTERVAL_MINUTES
+        value: "15"
