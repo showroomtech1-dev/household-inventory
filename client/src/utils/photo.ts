@@ -17,20 +17,48 @@ const toBase64 = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob)
   })
 
-/** Shrinks a photo to what a model needs to read it, so it sends quickly on mobile data. Re-encoding also drops its location. */
-async function shrink(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file).catch(() => {
+const open = (file: File): Promise<ImageBitmap> =>
+  createImageBitmap(file).catch(() => {
     throw new Error("This kind of photo can't be opened here. Use a JPEG or PNG.")
   })
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+
+/** Re-encoding also drops the photo's location. */
+async function toJpeg(bitmap: ImageBitmap, maxSide: number, quality: number): Promise<Blob> {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement("canvas")
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85))
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality))
   if (!blob) throw new Error("That photo couldn't be read")
   return blob
+}
+
+/** Shrinks a photo to what a model needs to read it, so it sends quickly on mobile data. */
+async function shrink(file: File): Promise<Blob> {
+  const bitmap = await open(file)
+  try {
+    return await toJpeg(bitmap, MAX_SIDE, 0.85)
+  } finally {
+    bitmap.close()
+  }
+}
+
+/** A picture kept with a trip item: base64 JPEGs, one to look at and one small enough to load with the list. */
+export interface ItemPhoto {
+  data: string
+  thumbnail: string
+}
+export const jpegSource = (base64: string): string => `data:image/jpeg;base64,${base64}`
+
+export async function readItemPhoto(file: File): Promise<ItemPhoto> {
+  const bitmap = await open(file)
+  try {
+    const [full, small] = [await toJpeg(bitmap, 1000, 0.75), await toJpeg(bitmap, 160, 0.7)]
+    return { data: await toBase64(full), thumbnail: await toBase64(small) }
+  } finally {
+    bitmap.close()
+  }
 }
 
 export async function readPhoto(file: File): Promise<Photo> {

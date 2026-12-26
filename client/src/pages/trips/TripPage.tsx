@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { Alert } from "../../components/shared/Alert"
 import { Button, ButtonLink } from "../../components/shared/Button"
-import { Card, Details } from "../../components/shared/Display"
+import { Card } from "../../components/shared/Display"
 import { Page, PageHeader, RowList, Section } from "../../components/shared/Layout"
 import { ErrorState, Spinner } from "../../components/shared/States"
 import { AddTripItemDialog } from "../../components/trips/AddTripItemDialog"
@@ -11,12 +11,14 @@ import { CorrectionList } from "../../components/trips/CorrectionList"
 import { CorrectItemDialog } from "../../components/trips/CorrectItemDialog"
 import { CorrectTripDialog } from "../../components/trips/CorrectTripDialog"
 import { TripItemRow } from "../../components/trips/TripItemRow"
+import { TripServices } from "../../components/trips/TripServices"
 import { useAddToList } from "../../hooks/useLists"
 import { useTrip } from "../../hooks/useTrips"
 import type { TripItem } from "../../types/trip.types"
 import { formatDay } from "../../utils/formatDate"
 import { plural } from "../../utils/labels"
 import { formatMoney } from "../../utils/money"
+import { workDoneOn } from "../../utils/trips"
 
 export default function TripPage() {
   const { id = "" } = useParams()
@@ -35,7 +37,7 @@ export default function TripPage() {
   const kept = trip.items.filter((i) => !i.voidedAt)
   const buyAgain = () => add.run(kept.map((i) => ({ itemId: i.itemId, quantity: i.quantity, unit: i.unit, source: "history" as const })))
   return (
-    <Page narrow>
+    <Page>
       <PageHeader
         back={{ to: "/history", label: "Shopping history" }}
         title={trip.marketName}
@@ -64,46 +66,57 @@ export default function TripPage() {
           {plural(trip.awaitingStock, "item")} from this trip {trip.awaitingStock === 1 ? "isn't" : "aren't"} in your household stock yet.
         </Alert>
       )}
-      <Card>
-        <p className="text-sm text-fg-muted">Spent</p>
-        <p className="mb-5 font-display text-4xl font-semibold">{formatMoney(trip.total, trip.currency)}</p>
-        <Details
-          items={[
-            { label: "Items", value: `${trip.itemCount}${trip.unpricedCount ? `, ${trip.unpricedCount} without a price` : ""}` },
-            {
-              label: "Shopping list",
-              value: trip.listId ? (
-                <Link to={`/lists/${trip.listId}`} className="text-link hover:underline">
-                  {trip.listName}
-                </Link>
-              ) : (
-                "Recorded without a list"
-              ),
-            },
-            ...(trip.notes ? [{ label: "Notes", value: trip.notes }] : []),
-          ]}
-        />
-      </Card>
-      <Section
-        title="What you bought"
-        className="mt-8"
-        action={
-          <Button variant="secondary" size="sm" onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden />} data-cy="trip-add-item">
-            Add item
-          </Button>
-        }
-      >
-        <RowList aria-label="Items bought">
-          {trip.items.map((i) => (
-            <TripItemRow key={i.id} item={i} currency={trip.currency} onCorrect={setCorrecting} />
-          ))}
-        </RowList>
-      </Section>
-      {trip.corrections.length > 0 && (
-        <Section title="Corrections" className="mt-8">
-          <CorrectionList corrections={trip.corrections} currency={trip.currency} />
+      {/* Wide screens put the items on the left and everything about the trip beside them, so a long trip still fits. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] xl:grid-rows-[auto_1fr]">
+        <Card className="xl:col-start-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <p className="font-display text-3xl font-semibold">
+              {formatMoney(trip.total, trip.currency)} <span className="font-sans text-sm font-normal text-fg-muted">spent</span>
+            </p>
+            <p className="text-sm text-fg-muted">
+              {plural(trip.itemCount, "item")}
+              {trip.unpricedCount > 0 && `, ${trip.unpricedCount} without a price`}
+            </p>
+          </div>
+          {trip.listId && (
+            <p className="mt-2 text-sm text-fg-muted">
+              From{" "}
+              <Link to={`/lists/${trip.listId}`} className="font-semibold text-link hover:underline">
+                {trip.listName}
+              </Link>
+            </p>
+          )}
+          {trip.notes && <p className="mt-2 text-sm break-words whitespace-pre-line text-fg">{trip.notes}</p>}
+        </Card>
+        <Section
+          title="What you bought"
+          className="xl:col-start-1 xl:row-span-2 xl:row-start-1"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden />} data-cy="trip-add-item">
+              Add item
+            </Button>
+          }
+        >
+          <RowList aria-label="Items bought" className="md:grid md:grid-cols-2 md:gap-px md:divide-y-0 md:bg-line md:*:last:odd:col-span-full">
+            {trip.items.map((i) => (
+              <TripItemRow key={i.id} tripId={id} item={i} work={workDoneOn(trip, i.id)} currency={trip.currency} onCorrect={setCorrecting} />
+            ))}
+          </RowList>
         </Section>
-      )}
+        <div className="min-w-0 space-y-6 xl:col-start-2">
+          <TripServices trip={trip} />
+          {trip.corrections.length > 0 && (
+            <details data-cy="trip-corrections">
+              <summary className="cursor-pointer rounded-lg py-1.5 font-display text-lg font-semibold text-fg">
+                Corrections <span className="font-sans text-sm font-normal text-fg-muted">({trip.corrections.length})</span>
+              </summary>
+              <div className="mt-2">
+                <CorrectionList corrections={trip.corrections} currency={trip.currency} />
+              </div>
+            </details>
+          )}
+        </div>
+      </div>
       <AddTripItemDialog tripId={id} currency={trip.currency} open={adding} onClose={() => setAdding(false)} />
       <CorrectItemDialog tripId={id} currency={trip.currency} item={correcting} onClose={() => setCorrecting(null)} />
       <CorrectTripDialog trip={trip} open={editing} onClose={() => setEditing(false)} />

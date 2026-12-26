@@ -62,6 +62,7 @@
   --animate-sheet-up: sheet-up 0.28s var(--ease-out);
   --animate-pop-in: pop-in 0.18s var(--ease-out);
   --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-jar-fill: jar-fill 0.9s var(--ease-out);
 
   @keyframes sheet-up {
     from {
@@ -72,6 +73,11 @@
     from {
       opacity: 0;
       transform: translateY(6px) scale(0.98);
+    }
+  }
+  @keyframes jar-fill {
+    from {
+      transform: translateY(100%);
     }
   }
   @keyframes fade-in {

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react"
 import { canPromptInstall, onInstallChange } from "../lib/pwa"
 
-const installed = () => window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean(navigator.standalone))
+/** Opened from the home screen rather than in a browser tab. */
+export const installed = () => window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean(navigator.standalone))
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1)
 
 /** "prompt": the browser can install it · "ios": Share menu steps · null: installed already, or not possible here. */

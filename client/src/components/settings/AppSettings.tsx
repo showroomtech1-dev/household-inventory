@@ -1,5 +1,6 @@
 import { Download, FlaskConical, LogOut } from "lucide-react"
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import { useAuth } from "../../contexts/AuthContext"
 import { useTheme, type Theme } from "../../contexts/ThemeContext"
 import { useSample } from "../../hooks/useAccount"
@@ -85,6 +86,11 @@ export function AppSettings() {
       <Button variant="secondary" onClick={() => void signOut()} icon={<LogOut className="size-4.5" aria-hidden />} data-cy="settings-sign-out">
         Sign out
       </Button>
+      <p className="text-sm">
+        <Link to="/privacy" className="font-semibold text-link hover:underline" data-cy="settings-privacy">
+          What HomeStock keeps about you
+        </Link>
+      </p>
     </div>
   )
 }

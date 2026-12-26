@@ -33,6 +33,7 @@ export function useHouseholdMoves() {
   }
   const moved = (verb: string) => (me: Me) => `${verb} ${me.household.name}`
   return {
+    create: useApiMutation(MemberEndpoints.create, { success: moved("Now in"), onSuccess: go }),
     open: useApiMutation(MemberEndpoints.open, { success: moved("Now in"), onSuccess: go }),
     leave: useApiMutation(MemberEndpoints.leave, { success: moved("You've left. Now in"), onSuccess: go }),
     accept: useApiMutation(InvitationEndpoints.accept, { success: moved("Welcome to"), onSuccess: go }),

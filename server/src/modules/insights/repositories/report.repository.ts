@@ -9,12 +9,19 @@ export interface ReportFilter {
   categoryId?: string;
 }
 
-/** The lines every report is built from: $1 household, $2–$3 dates, $4 market, $5 category. */
+/**
+ * The lines every report is built from: $1 household, $2–$3 dates, $4 market, $5 category.
+ * Services such as grinding are lines without an item: they count as spending, but aren't things that were bought.
+ */
 const LINES = `
   WITH lines AS (
     SELECT ti.item_id, i.name AS item_name, i.category_id, ti.total_price, ti.trip_id, t.shopped_on, t.market_id
       FROM shopping_trips t JOIN shopping_trip_items ti ON ti.trip_id = t.id AND ti.voided_at IS NULL JOIN items i ON i.id = ti.item_id
-     WHERE t.household_id = $1 AND t.deleted_at IS NULL AND t.shopped_on BETWEEN $2 AND $3 AND ($4::uuid IS NULL OR t.market_id = $4) AND ($5::uuid IS NULL OR i.category_id = $5))`;
+     WHERE t.household_id = $1 AND t.deleted_at IS NULL AND t.shopped_on BETWEEN $2 AND $3 AND ($4::uuid IS NULL OR t.market_id = $4) AND ($5::uuid IS NULL OR i.category_id = $5)
+    UNION ALL
+    SELECT NULL, s.name, NULL, s.total_price, s.trip_id, t.shopped_on, t.market_id
+      FROM shopping_trips t JOIN shopping_trip_services s ON s.trip_id = t.id
+     WHERE t.household_id = $1 AND t.deleted_at IS NULL AND t.shopped_on BETWEEN $2 AND $3 AND ($4::uuid IS NULL OR t.market_id = $4) AND $5::uuid IS NULL)`;
 const TOP = 8;
 
 export class ReportRepository {
@@ -27,7 +34,7 @@ export class ReportRepository {
 
   async totals(f: ReportFilter): Promise<Omit<ReportDTO["totals"], "averagePerTrip">> {
     const [row] = await this.lines<Omit<ReportDTO["totals"], "averagePerTrip">>(
-      `SELECT COALESCE(sum(total_price), 0)::float8 AS spent, count(DISTINCT trip_id)::int AS trips, count(*)::int AS items, (count(*) FILTER (WHERE total_price IS NULL))::int AS unpriced FROM lines`,
+      `SELECT COALESCE(sum(total_price), 0)::float8 AS spent, count(DISTINCT trip_id)::int AS trips, count(item_id)::int AS items, (count(item_id) FILTER (WHERE total_price IS NULL))::int AS unpriced FROM lines`,
       f,
     );
     return row;
@@ -45,18 +52,21 @@ export class ReportRepository {
 
   byCategory(f: ReportFilter): Promise<ReportDTO["byCategory"]> {
     return this.lines(
-      `SELECT COALESCE(c.name, 'Uncategorised') AS name, sum(l.total_price)::float8 AS spent FROM lines l LEFT JOIN item_categories c ON c.id = l.category_id
+      `SELECT CASE WHEN l.item_id IS NULL THEN 'Grinding and services' ELSE COALESCE(c.name, 'Uncategorised') END AS name, sum(l.total_price)::float8 AS spent FROM lines l LEFT JOIN item_categories c ON c.id = l.category_id
         WHERE l.total_price > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 20`,
       f,
     );
   }
 
   frequentItems(f: ReportFilter): Promise<ReportDTO["frequentItems"]> {
-    return this.lines(`SELECT item_id AS "itemId", item_name AS name, count(DISTINCT trip_id)::int AS times FROM lines GROUP BY 1, 2 ORDER BY 3 DESC, 2 LIMIT ${TOP}`, f);
+    return this.lines(`SELECT item_id AS "itemId", item_name AS name, count(DISTINCT trip_id)::int AS times FROM lines WHERE item_id IS NOT NULL GROUP BY 1, 2 ORDER BY 3 DESC, 2 LIMIT ${TOP}`, f);
   }
 
   expensiveItems(f: ReportFilter): Promise<ReportDTO["expensiveItems"]> {
-    return this.lines(`SELECT item_id AS "itemId", item_name AS name, sum(total_price)::float8 AS spent, count(DISTINCT trip_id)::int AS times FROM lines WHERE total_price > 0 GROUP BY 1, 2 ORDER BY 3 DESC, 2 LIMIT ${TOP}`, f);
+    return this.lines(
+      `SELECT item_id AS "itemId", item_name AS name, sum(total_price)::float8 AS spent, count(DISTINCT trip_id)::int AS times FROM lines WHERE item_id IS NOT NULL AND total_price > 0 GROUP BY 1, 2 ORDER BY 3 DESC, 2 LIMIT ${TOP}`,
+      f,
+    );
   }
 
   markets(f: ReportFilter): Promise<ReportDTO["markets"]> {

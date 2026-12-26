@@ -9,10 +9,13 @@ import { UnitSelect } from "../../components/shared/Pickers"
 import { EmptyState, ErrorState, Spinner } from "../../components/shared/States"
 import { AddTripItemDialog } from "../../components/trips/AddTripItemDialog"
 import { CorrectItemDialog } from "../../components/trips/CorrectItemDialog"
+import { ItemPhotoButton } from "../../components/trips/ItemPhotoButton"
+import { TripServiceDialog } from "../../components/trips/TripServiceDialog"
 import { useTrip, useTripActions } from "../../hooks/useTrips"
 import type { Trip, TripItem } from "../../types/trip.types"
 import { amountField } from "../../utils/formSchemas"
 import { plural } from "../../utils/labels"
+import { workDoneOn } from "../../utils/trips"
 import { compatible, compatibleUnits, formatQuantity, unitLabel, type Unit } from "../../utils/units"
 
 interface Choice {
@@ -25,14 +28,17 @@ const needsUnit = (i: TripItem) => i.stockUnit !== null && !compatible(i.unit, i
 const initial = (i: TripItem): Choice => (needsUnit(i) ? { home: true, quantity: "", unit: i.stockUnit! } : { home: true, quantity: String(i.quantity), unit: i.unit })
 
 interface RowProps {
+  tripId: string
   item: TripItem
+  /** What was done to it at the market, such as "Grinding". */
+  work: string
   choice: Choice
   error?: string
   onChange: (c: Choice) => void
   onEdit: () => void
   onRemove: () => void
 }
-function Row({ item, choice, error, onChange, onEdit, onRemove }: RowProps) {
+function Row({ tripId, item, work, choice, error, onChange, onEdit, onRemove }: RowProps) {
   return (
     <li className="px-4 py-3.5" data-cy="bring-home-row">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
@@ -42,14 +48,16 @@ function Row({ item, choice, error, onChange, onEdit, onRemove }: RowProps) {
             <>
               Bought {formatQuantity(item.quantity, item.unit)}
               {item.description && <span className="block break-words">{item.description}</span>}
+              {work && <span className="block break-words">{work}</span>}
             </>
           }
           checked={choice.home}
           onChange={(e) => onChange({ ...choice, home: e.target.checked })}
-          className="flex-1 basis-44"
+          className="flex-1 basis-32"
           data-cy="bring-home-tick"
         />
         <div className="-mt-1.5 -mr-2 flex sm:order-last sm:mt-0.5">
+          <ItemPhotoButton tripId={tripId} item={item} className="mr-1" />
           <IconButton label={`Edit ${item.name}`} onClick={onEdit} data-cy="bring-home-edit">
             <Pencil className="size-4.5" aria-hidden />
           </IconButton>
@@ -90,6 +98,7 @@ function Confirm({ trip }: { trip: Trip }) {
   const [changed, setChanged] = useState<Record<string, Choice>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [adding, setAdding] = useState(false)
+  const [addingWork, setAddingWork] = useState(false)
   const [editing, setEditing] = useState<TripItem | null>(null)
   const [removing, setRemoving] = useState<TripItem | null>(null)
   const choiceFor = (i: TripItem) => changed[i.id] ?? initial(i)
@@ -124,10 +133,25 @@ function Confirm({ trip }: { trip: Trip }) {
         <>
           <RowList aria-label="Items bought">
             {waiting.map((i) => (
-              <Row key={i.id} item={i} choice={choiceFor(i)} error={errors[i.id]} onChange={(c) => setChanged((all) => ({ ...all, [i.id]: c }))} onEdit={() => setEditing(i)} onRemove={() => setRemoving(i)} />
+              <Row
+                key={i.id}
+                tripId={trip.id}
+                item={i}
+                work={workDoneOn(trip, i.id)}
+                choice={choiceFor(i)}
+                error={errors[i.id]}
+                onChange={(c) => setChanged((all) => ({ ...all, [i.id]: c }))}
+                onEdit={() => setEditing(i)}
+                onRemove={() => setRemoving(i)}
+              />
             ))}
           </RowList>
-          <div className="mt-3">{addButton}</div>
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {addButton}
+            <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setAddingWork(true)} icon={<Plus className="size-4.5" aria-hidden />} data-cy="bring-home-service">
+              Add grinding
+            </Button>
+          </div>
           <StickyActions>
             <Button variant="secondary" onClick={done} data-cy="bring-home-later">
               Not now
@@ -150,6 +174,7 @@ function Confirm({ trip }: { trip: Trip }) {
           }
         />
       )}
+      <TripServiceDialog trip={trip} open={addingWork} onClose={() => setAddingWork(false)} />
       <AddTripItemDialog tripId={trip.id} currency={trip.currency} open={adding} onClose={() => setAdding(false)} />
       <CorrectItemDialog tripId={trip.id} currency={trip.currency} item={editing} onClose={() => setEditing(null)} onSaved={forget} />
       <ConfirmDialog

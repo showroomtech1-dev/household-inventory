@@ -33,7 +33,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const dropIfMoved = useCallback(
     (me: Me) => {
       const before = queryClient.getQueryData<Me>(["me"])
-      if (before && scopeOf(before) !== scopeOf(me)) queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" })
+      if (!before || scopeOf(before) === scopeOf(me)) return
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" && q.queryKey[0] !== "households" })
+      // The person's list of households is the same in all of them, so the switcher stays on screen while it refreshes.
+      void queryClient.invalidateQueries({ queryKey: ["households"] })
     },
     [queryClient],
   )
@@ -46,6 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     enabled: hasSession,
     staleTime: 60_000,
+    // The household may have been switched on another device or tab since.
+    refetchOnWindowFocus: "always",
   })
   const { refetch } = query
 

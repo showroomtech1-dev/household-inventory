@@ -25,7 +25,7 @@ export function useAccount() {
   const keep = (me: Me) => setMe(me)
   return {
     updateMe: useApiMutation((v: UpdateMeInput) => AccountEndpoints.update(v), { success: "Profile saved", onSuccess: keep }),
-    updateHousehold: useApiMutation(AccountEndpoints.updateHousehold, { success: "Household saved", onSuccess: keep }),
+    updateHousehold: useApiMutation(AccountEndpoints.updateHousehold, { success: "Household saved", onSuccess: keep, invalidate: [["households"]] }),
     setPassword: useApiMutation(AccountEndpoints.setPassword, { success: "Password saved", silentError: true, invalidate: [["me"]] }),
   }
 }

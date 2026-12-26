@@ -5,12 +5,24 @@ import { formatMoney } from "../../utils/money"
 import { formatAmount } from "../../utils/units"
 import { RowList } from "../shared/Layout"
 
-const LABELS: Record<string, string> = { itemName: "Item", description: "Description", quantity: "Amount", unit: "Unit", totalPrice: "Total paid", voided: "On the trip", marketName: "Market", shoppedOn: "Date", notes: "Notes" }
+const LABELS: Record<string, string> = {
+  itemName: "Item",
+  description: "Description",
+  quantity: "Amount",
+  unit: "Unit",
+  totalPrice: "Total paid",
+  voided: "On the trip",
+  marketName: "Market",
+  shoppedOn: "Date",
+  notes: "Notes",
+  service: "Service",
+  servicePrice: "Paid for it",
+}
 
 function show(key: string, value: unknown, currency: string): string {
   if (key === "voided") return value ? "No" : "Yes"
   if (value === null || value === undefined || value === "") return "nothing"
-  if (key === "totalPrice") return formatMoney(Number(value), currency)
+  if (key === "totalPrice" || key === "servicePrice") return formatMoney(Number(value), currency)
   if (key === "quantity") return formatAmount(Number(value))
   if (key === "shoppedOn") return formatDay(String(value))
   return String(value)

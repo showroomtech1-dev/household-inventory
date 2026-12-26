@@ -29,7 +29,18 @@ export interface TripItem {
   stockedAt: ISODateTime | null
   /** The unit this item is kept in at home, when it is tracked. */
   stockUnit: Unit | null
+  /** The small copy, as base64 JPEG. */
+  photo: { id: Id; thumbnail: string } | null
 }
+/** Work paid for at the market, such as grinding. One price covers all its items. */
+export interface TripServiceCharge {
+  id: Id
+  name: string
+  description: string | null
+  totalPrice: number | null
+  tripItemIds: Id[]
+}
+export type TripServiceInput = Omit<TripServiceCharge, "id">
 export interface TripCorrection {
   id: Id
   itemName: string | null
@@ -43,6 +54,7 @@ export interface Trip extends Omit<TripListItem, "itemNames"> {
   listName: string | null
   currency: string
   items: TripItem[]
+  services: TripServiceCharge[]
   corrections: TripCorrection[]
 }
 export interface CreateTripInput {

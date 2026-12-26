@@ -11,7 +11,7 @@ import { ListItemService } from "../../lists/services/listItem.service";
 import { MarketService } from "../../markets/services/market.service";
 import { PriceService } from "../../prices/services/price.service";
 import type { NewTripLine, TripDTO, TripRecord } from "../dto/trip.dto";
-import { TripCorrectionRepository, TripItemRepository, TripRepository } from "../repositories/trip.repository";
+import { TripCorrectionRepository, TripItemRepository, TripRepository, TripServiceRepository } from "../repositories/trip.repository";
 import type { CompleteListInput, CreateTripInput, ListTripsQuery, StockTripInput } from "../validators/trip.schema";
 
 export class TripService {
@@ -20,6 +20,7 @@ export class TripService {
     private readonly trips = TripRepository.Instance,
     private readonly items = TripItemRepository.Instance,
     private readonly corrections = TripCorrectionRepository.Instance,
+    private readonly services = TripServiceRepository.Instance,
     private readonly households = HouseholdRepository.Instance,
     private readonly markets = MarketService.Instance,
     private readonly catalogue = CatalogueService.Instance,
@@ -37,28 +38,30 @@ export class TripService {
   async detail(actor: Actor, id: string): Promise<TripDTO> {
     const trip = await this.trips.header(id, actor.householdId);
     if (!trip) throw AppError.notFound("Shopping trip not found");
-    const [items, corrections] = await Promise.all([this.items.forTrip(id), this.corrections.forTrip(id)]);
-    return { ...trip, items, corrections };
+    const [items, services, corrections] = await Promise.all([this.items.forTrip(id), this.services.forTrip(id), this.corrections.forTrip(id)]);
+    return { ...trip, items, services, corrections };
   }
 
   /** Saves the trip and its prices together. Household stock is not touched here. */
-  private async save(actor: Actor, input: { marketId: string; shoppedOn: string; notes?: string | null; listId: string | null }, lines: NewTripLine[], tx: Tx): Promise<TripRecord> {
+  private async save(actor: Actor, input: { marketId: string; shoppedOn: string; notes?: string | null; listId: string | null }, lines: NewTripLine[], tx: Tx): Promise<TripRecord & { itemIds: string[] }> {
     const market = await this.markets.require(actor, input.marketId, tx);
     const currency = await this.households.currency(actor.householdId, tx);
     const trip = await this.trips.createTrip(
       { householdId: actor.householdId, marketId: market.id, marketName: market.name, shoppedOn: input.shoppedOn, currency, notes: input.notes ?? null, shoppingListId: input.listId, createdBy: actor.id },
       tx,
     );
-    await this.prices.record(trip, await this.items.addLines(trip.id, lines, tx), tx);
-    return trip;
+    const saved = await this.items.addLines(trip.id, lines, tx);
+    await this.prices.record(trip, saved, tx);
+    return { ...trip, itemIds: saved.map((l) => l.id) };
   }
 
-  async create(actor: Actor, input: CreateTripInput): Promise<{ id: string }> {
+  /** `itemIds` lines up with the items sent, so the app can send their photos next. */
+  async create(actor: Actor, input: CreateTripInput): Promise<{ id: string; itemIds: string[] }> {
     return runInTransaction(async (tx) => {
       const resolved = await this.catalogue.resolve(actor, input.items, tx);
       const lines = input.items.map((l, i) => ({ itemId: resolved[i].id, itemName: resolved[i].name, description: l.description, quantity: l.quantity, unit: l.unit, totalPrice: l.totalPrice ?? null }));
-      const { id } = await this.save(actor, { ...input, listId: null }, lines, tx);
-      return { id };
+      const { id, itemIds } = await this.save(actor, { ...input, listId: null }, lines, tx);
+      return { id, itemIds };
     });
   }
 

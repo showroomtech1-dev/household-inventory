@@ -14,6 +14,7 @@ import { Page, PageHeader, Section, StickyActions } from "../../components/share
 import { MarketSelect, UnitSelect } from "../../components/shared/Pickers"
 import { UnsavedChangesGuard } from "../../components/shared/UnsavedChangesGuard"
 import { useAuth } from "../../contexts/AuthContext"
+import { ItemPhotoField } from "../../components/trips/ItemPhotoField"
 import { useCreateTrip } from "../../hooks/useTrips"
 import type { ReceiptDraft } from "../../types/ai.types"
 import { type AiMarks, mergeReceipt, rowKey, rowValue } from "../../utils/aiDraft"
@@ -21,6 +22,7 @@ import { todayIn } from "../../utils/formatDate"
 import { amountField, asText, itemField, noteField, optionalMoneyField, toNumber, unitField } from "../../utils/formSchemas"
 import { plural } from "../../utils/labels"
 import { currencySymbol, formatMoney } from "../../utils/money"
+import type { ItemPhoto } from "../../utils/photo"
 import { formatQuantity } from "../../utils/units"
 
 /** Mirrors the backend createTripSchema. */
@@ -29,12 +31,12 @@ const schema = z.object({
   shoppedOn: z.string().min(1, "Choose a date"),
   notes: noteField(1000),
   items: z
-    .array(z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField }))
+    .array(z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField, photo: z.custom<ItemPhoto | null>() }))
     .min(1, "Add at least one item")
     .max(200),
 })
 type Values = z.input<typeof schema>
-const BLANK: Values["items"][number] = { item: { name: "" }, description: "", quantity: "1", unit: "piece", totalPrice: "" }
+const BLANK: Values["items"][number] = { item: { name: "" }, description: "", quantity: "1", unit: "piece", totalPrice: "", photo: null }
 
 type Line = Values["items"][number]
 /** A new item, or one with no number yet: the rows where someone may not know what to put. */
@@ -62,6 +64,8 @@ export default function RecordTripPage() {
   const { fields, append, remove, replace } = useFieldArray({ control, name: "items" })
   const lines = useWatch({ control, name: "items" })
   const [marketId, shoppedOn] = useWatch({ control, name: ["marketId", "shoppedOn"] })
+  /** How many photos are still being shrunk. */
+  const [preparing, setPreparing] = useState(0)
   const [marks, setMarks] = useState<AiMarks>({})
   /** The form as it was before a receipt was read into it. */
   const [original, setOriginal] = useState<Values | null>(null)
@@ -83,7 +87,7 @@ export default function RecordTripPage() {
   }
   const save = (v: z.output<typeof schema>) =>
     create.run(
-      { ...v, items: v.items.map(({ item, ...rest }) => ({ ...(item.itemId ? { itemId: item.itemId } : { name: item.name }), ...rest })) },
+      { ...v, items: v.items.map(({ item, photo: _photo, ...rest }) => ({ ...(item.itemId ? { itemId: item.itemId } : { name: item.name }), ...rest })), photos: v.items.map((i) => i.photo) },
       {
         onSuccess: (r) => {
           saved.current = true
@@ -147,6 +151,11 @@ export default function RecordTripPage() {
                       error={error?.description?.message}
                       data-cy="trip-description"
                     />
+                    <Controller
+                      control={control}
+                      name={`items.${i}.photo`}
+                      render={({ field }) => <ItemPhotoField value={field.value} onChange={field.onChange} onBusy={(busy) => setPreparing((n) => n + (busy ? 1 : -1))} className="col-span-full md:order-last" data-cy="trip-photo" />}
+                    />
                   </div>
                   {lines[i] && <LineInWords line={lines[i]} currency={currency} />}
                   {lines[i] && unsettled(lines[i]) && (
@@ -173,7 +182,7 @@ export default function RecordTripPage() {
             <p className="text-xs text-fg-muted">{plural(fields.length, "item")}</p>
             <p className="truncate font-display text-xl font-semibold">{formatMoney(total, currency)}</p>
           </div>
-          <Button type="submit" loading={create.loading} data-cy="trip-save">
+          <Button type="submit" loading={create.loading} disabled={preparing > 0} data-cy="trip-save">
             Save trip
           </Button>
         </StickyActions>

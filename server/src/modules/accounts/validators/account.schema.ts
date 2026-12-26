@@ -21,21 +21,20 @@ export const refreshSchema = z.object({ body: z.object({ refreshToken: z.string(
 export const updateMeSchema = z.object({
   body: z.object({ fullName: trimmed(2, 120), timeZone, staleListDays: z.coerce.number().int().min(1).max(90) }).partial(),
 });
-export const updateHouseholdSchema = z.object({
-  body: z
-    .object({
-      name: trimmed(2, 120),
-      currency: z
-        .string()
-        .trim()
-        .toUpperCase()
-        .regex(/^[A-Z]{3}$/, "Use a 3-letter currency code"),
-    })
-    .partial(),
+const household = z.object({
+  name: trimmed(2, 120),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, "Use a 3-letter currency code"),
 });
+export const createHouseholdSchema = z.object({ body: household });
+export const updateHouseholdSchema = z.object({ body: household.partial() });
 export const changePasswordSchema = z.object({ body: z.object({ currentPassword: z.string().max(200).optional(), password }) });
 export const emptySchema = z.object({});
 
 export type RegisterInput = z.infer<typeof registerSchema>["body"];
 export type UpdateMeInput = z.infer<typeof updateMeSchema>["body"];
+export type CreateHouseholdInput = z.infer<typeof createHouseholdSchema>["body"];
 export type UpdateHouseholdInput = z.infer<typeof updateHouseholdSchema>["body"];

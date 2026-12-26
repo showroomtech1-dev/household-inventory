@@ -2,14 +2,16 @@ import { In } from "typeorm";
 import type { PageParams, Paginated } from "../../../shared/pagination/paginate";
 import { BaseRepository, likePattern } from "../../../shared/repositories/baseRepository";
 import type { Tx } from "../../../shared/repositories/transaction";
-import type { NewTripLine, TripCorrectionDTO, TripDTO, TripItemDTO, TripItemRecord, TripListDTO, TripRecord } from "../dto/trip.dto";
+import type { NewTripLine, TripCorrectionDTO, TripDTO, TripItemDTO, TripItemRecord, TripListDTO, TripRecord, TripServiceDTO } from "../dto/trip.dto";
 import { ShoppingTrip } from "../entities/shoppingTrip.entity";
 import { ShoppingTripItem } from "../entities/shoppingTripItem.entity";
 import { TripCorrection } from "../entities/tripCorrection.entity";
+import { TripItemPhoto } from "../entities/tripItemPhoto.entity";
+import { TripServiceCharge, TripServiceItem } from "../entities/tripService.entity";
 
 const TOTALS = `
   CROSS JOIN LATERAL (
-    SELECT count(*)::int AS n, COALESCE(sum(ti.total_price), 0)::float8 AS total, (count(*) FILTER (WHERE ti.total_price IS NULL))::int AS unpriced,
+    SELECT count(*)::int AS n, (COALESCE(sum(ti.total_price), 0) + (SELECT COALESCE(sum(s.total_price), 0) FROM shopping_trip_services s WHERE s.trip_id = t.id))::float8 AS total, (count(*) FILTER (WHERE ti.total_price IS NULL))::int AS unpriced,
            (count(*) FILTER (WHERE ti.stocked_at IS NULL))::int AS awaiting, COALESCE(array_agg(ti.item_name ORDER BY ti.created_at, ti.id), '{}') AS names
       FROM shopping_trip_items ti WHERE ti.trip_id = t.id AND ti.voided_at IS NULL) x`;
 const COLUMNS = `t.id, t.market_id AS "marketId", t.market_name AS "marketName", t.shopped_on AS "shoppedOn", t.notes, x.n AS "itemCount", x.total, x.unpriced AS "unpricedCount", x.awaiting AS "awaitingStock"`;
@@ -32,8 +34,8 @@ export class TripRepository extends BaseRepository<ShoppingTrip> {
     );
   }
 
-  async header(id: string, householdId: string): Promise<Omit<TripDTO, "items" | "corrections"> | null> {
-    const [row] = await this.sql<Omit<TripDTO, "items" | "corrections">>(
+  async header(id: string, householdId: string): Promise<Omit<TripDTO, "items" | "services" | "corrections"> | null> {
+    const [row] = await this.sql<Omit<TripDTO, "items" | "services" | "corrections">>(
       `SELECT ${COLUMNS}, t.currency, l.id AS "listId", l.name AS "listName" FROM shopping_trips t ${TOTALS} LEFT JOIN shopping_lists l ON l.id = t.shopping_list_id AND l.deleted_at IS NULL
         WHERE t.id = $1 AND t.household_id = $2 AND t.deleted_at IS NULL`,
       [id, householdId],
@@ -64,8 +66,9 @@ export class TripItemRepository extends BaseRepository<ShoppingTripItem> {
     return this.sql(
       `SELECT ti.id, ti.item_id AS "itemId", ti.item_name AS name, ti.description, ti.quantity::float8 AS quantity, ti.unit, round(ti.total_price / ti.quantity, 2)::float8 AS "unitPrice", ti.total_price::float8 AS "totalPrice",
               CASE WHEN ti.corrected_at IS NOT NULL THEN json_build_object('quantity', ti.original_quantity, 'unit', ti.original_unit, 'totalPrice', ti.original_total_price) END AS original,
-              ti.voided_at AS "voidedAt", ti.stocked_at AS "stockedAt", inv.unit AS "stockUnit"
-         FROM shopping_trip_items ti JOIN shopping_trips t ON t.id = ti.trip_id
+              ti.voided_at AS "voidedAt", ti.stocked_at AS "stockedAt", inv.unit AS "stockUnit",
+              CASE WHEN p.id IS NOT NULL THEN json_build_object('id', p.id, 'thumbnail', replace(encode(p.thumbnail, 'base64'), chr(10), '')) END AS photo
+         FROM shopping_trip_items ti JOIN shopping_trips t ON t.id = ti.trip_id LEFT JOIN shopping_trip_item_photos p ON p.trip_item_id = ti.id
          LEFT JOIN household_inventories inv ON inv.item_id = ti.item_id AND inv.household_id = t.household_id AND inv.deleted_at IS NULL
         WHERE ti.trip_id = $1 ORDER BY ti.created_at, ti.id LIMIT 300`,
       [tripId],
@@ -86,6 +89,64 @@ export class TripItemRepository extends BaseRepository<ShoppingTripItem> {
 
   updateLine(id: string, data: Partial<Pick<TripItemRecord, "itemId" | "itemName" | "description" | "quantity" | "unit" | "totalPrice" | "voidedAt" | "stockedAt">> & { correctedAt?: Date }, tx: Tx): Promise<void> {
     return this.update(id, data, tx);
+  }
+}
+
+export class TripPhotoRepository extends BaseRepository<TripItemPhoto> {
+  static Instance = new TripPhotoRepository();
+  private constructor() {
+    super(TripItemPhoto);
+  }
+
+  /** A new row each time, so its id tells the app that the picture changed. */
+  async replace(tripItemId: string, photo: { data: Buffer; thumbnail: Buffer } | null, tx: Tx): Promise<void> {
+    await this.repo(tx).delete({ tripItemId });
+    if (photo) await this.create({ tripItemId, ...photo }, tx);
+  }
+
+  async full(tripId: string, tripItemId: string, householdId: string): Promise<Buffer | null> {
+    const [row] = await this.sql<{ data: Buffer }>(
+      `SELECT p.data FROM shopping_trip_item_photos p JOIN shopping_trip_items ti ON ti.id = p.trip_item_id JOIN shopping_trips t ON t.id = ti.trip_id
+        WHERE ti.id = $2 AND t.id = $1 AND t.household_id = $3 AND t.deleted_at IS NULL`,
+      [tripId, tripItemId, householdId],
+    );
+    return row?.data ?? null;
+  }
+}
+
+export class TripServiceRepository extends BaseRepository<TripServiceCharge> {
+  static Instance = new TripServiceRepository();
+  private constructor() {
+    super(TripServiceCharge);
+  }
+
+  forTrip(tripId: string, tx?: Tx): Promise<TripServiceDTO[]> {
+    return this.sql(
+      `SELECT s.id, s.name, s.description, s.total_price::float8 AS "totalPrice", COALESCE((SELECT json_agg(si.trip_item_id) FROM shopping_trip_service_items si WHERE si.service_id = s.id), '[]') AS "tripItemIds"
+         FROM shopping_trip_services s WHERE s.trip_id = $1 ORDER BY s.created_at, s.id LIMIT 100`,
+      [tripId],
+      tx,
+    );
+  }
+
+  async add(data: { tripId: string; name: string; description: string | null; totalPrice: number | null; createdBy: string }, tripItemIds: string[], tx: Tx): Promise<string> {
+    const { id } = await this.create(data, tx);
+    await this.setItems(id, tripItemIds, tx);
+    return id;
+  }
+
+  async change(id: string, data: { name: string; description: string | null; totalPrice: number | null }, tripItemIds: string[], tx: Tx): Promise<void> {
+    await this.update(id, data, tx);
+    await tx.getRepository(TripServiceItem).delete({ serviceId: id });
+    await this.setItems(id, tripItemIds, tx);
+  }
+
+  private async setItems(serviceId: string, tripItemIds: string[], tx: Tx): Promise<void> {
+    await tx.getRepository(TripServiceItem).insert(tripItemIds.map((tripItemId) => ({ serviceId, tripItemId })));
+  }
+
+  async remove(id: string, tx: Tx): Promise<void> {
+    await this.repo(tx).delete(id);
   }
 }
 

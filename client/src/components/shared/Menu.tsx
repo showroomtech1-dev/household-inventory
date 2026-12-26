@@ -23,22 +23,22 @@ export function Menu({ label, items, trigger }: { label: string; items: (MenuIte
         )}
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content align="end" sideOffset={6} collisionPadding={12} className="z-60 min-w-52 animate-pop-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
+        <Dropdown.Content align="end" sideOffset={6} collisionPadding={12} className="z-60 max-w-72 min-w-52 animate-pop-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
           {items
             .filter((i): i is MenuItem => Boolean(i))
-            .map((i) => (
+            .map((i, n) => (
               <Dropdown.Item
-                key={i.label}
+                key={`${n}-${i.label}`}
                 disabled={i.disabled}
                 onSelect={i.onSelect}
                 data-cy={i["data-cy"]}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium outline-none select-none data-disabled:opacity-50 data-highlighted:bg-subtle [&_svg]:size-4.5",
+                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium outline-none select-none data-disabled:opacity-50 data-highlighted:bg-subtle [&_svg]:size-4.5 [&_svg]:shrink-0",
                   i.destructive ? "text-danger" : "text-fg",
                 )}
               >
                 {i.icon}
-                {i.label}
+                <span className="min-w-0 break-words">{i.label}</span>
               </Dropdown.Item>
             ))}
         </Dropdown.Content>

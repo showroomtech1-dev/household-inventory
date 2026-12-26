@@ -24,7 +24,8 @@ export class MarketRepository extends BaseRepository<Market> {
     return this.page(
       `SELECT m.id, m.name, m.kind, m.location, m.description, COALESCE(s.trips, 0)::int AS "tripCount", COALESCE(s.spent, 0)::float8 AS "totalSpent", s.last AS "lastVisitedOn"
          FROM markets m LEFT JOIN LATERAL (
-           SELECT count(DISTINCT t.id) AS trips, max(t.shopped_on) AS last, sum(ti.total_price) FILTER (WHERE ti.voided_at IS NULL) AS spent
+           SELECT count(DISTINCT t.id) AS trips, max(t.shopped_on) AS last, COALESCE(sum(ti.total_price) FILTER (WHERE ti.voided_at IS NULL), 0)
+                  + (SELECT COALESCE(sum(sv.total_price), 0) FROM shopping_trip_services sv JOIN shopping_trips st ON st.id = sv.trip_id WHERE st.market_id = m.id AND st.deleted_at IS NULL) AS spent
              FROM shopping_trips t LEFT JOIN shopping_trip_items ti ON ti.trip_id = t.id WHERE t.market_id = m.id AND t.deleted_at IS NULL) s ON true
         WHERE ${where} ORDER BY s.last DESC NULLS LAST, m.name, m.id`,
       `SELECT count(*)::int AS n FROM markets m WHERE ${where}`,

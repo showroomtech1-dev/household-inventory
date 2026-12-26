@@ -29,6 +29,10 @@ export class UserRepository extends BaseRepository<User> {
     return this.update(id, data, tx);
   }
 
+  async lock(id: string, tx: Tx): Promise<void> {
+    await this.repo(tx).findOne({ where: { id }, select: { id: true }, lock: { mode: "pessimistic_write" } });
+  }
+
   /** The person's sample household, with their row locked so a double tap can't create two. */
   async lockSample(id: string, tx: Tx): Promise<string | null> {
     const row = await this.repo(tx).findOne({ where: { id }, select: { id: true, sampleHouseholdId: true }, lock: { mode: "pessimistic_write" } });

@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { authorise } from "../../../shared/middleware/authorise.middleware";
 import { inviteLookupRateLimiter, inviteRateLimiter } from "../../../shared/middleware/rateLimiter.middleware";
+import { idempotent } from "../../../shared/middleware/idempotency.middleware";
 import { validate } from "../../../shared/middleware/validate.middleware";
 import { MemberController as C } from "../controllers/member.controller";
+import { createHouseholdSchema } from "../validators/account.schema";
 import * as s from "../validators/member.schema";
 
 /** Public: someone opens the link before they have an account. */
@@ -17,6 +19,7 @@ export const memberRoutes = Router()
   .delete("/household/invitations/:id", authorise("member.manage"), validate(s.invitationIdSchema), C.cancel)
   .post("/household/leave", authorise("account.manage"), C.leave)
   .get("/account/households", authorise("account.manage"), C.mine)
+  .post("/account/households", authorise("account.manage"), idempotent, validate(createHouseholdSchema), C.create)
   .post("/account/households/:id/open", authorise("account.manage"), validate(s.householdIdSchema), C.switchTo)
   .post("/invitations/:id/accept", authorise("account.manage"), validate(s.invitationIdSchema), C.accept)
   .post("/invitations/:id/decline", authorise("account.manage"), validate(s.invitationIdSchema), C.decline);

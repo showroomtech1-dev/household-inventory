@@ -1,4 +1,7 @@
 import { useEffect, type ReactNode } from "react"
+import { Link } from "react-router-dom"
+import { installed } from "../../hooks/useInstallApp"
+import { ButtonLink } from "../shared/Button"
 import { Logo } from "../shared/Jar"
 
 interface JarSpec {
@@ -57,12 +60,25 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
   useEffect(() => {
     document.title = `${title} · HomeStock`
   }, [title])
+  // Reached from partway down the landing page, it would open scrolled.
+  useEffect(() => {
+    // Newer browsers return a promise here, which React would take for a clean-up function.
+    void window.scrollTo(0, 0)
+  }, [])
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[1.05fr_1fr] lg:grid-rows-1">
       <div className="safe-top bg-deep text-on-deep lg:flex lg:flex-col lg:p-12">
-        <div className="flex items-center gap-2.5 px-5 py-4 lg:p-0">
-          <Logo />
-          <span className="font-display text-xl font-semibold">HomeStock</span>
+        <div className="flex items-center justify-between px-5 py-4 lg:p-0">
+          <Link to="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-accent" aria-label="HomeStock home" data-cy="auth-logo">
+            <Logo />
+            <span className="font-display text-xl font-semibold">HomeStock</span>
+          </Link>
+          {/* Installed, the front door is the sign-in page itself, so there is nothing to go back to. */}
+          {!installed() && (
+            <ButtonLink to="/" variant="ghost" className="-mr-4 text-on-deep hover:bg-deep-raised hover:text-on-deep focus-visible:outline-accent" data-cy="auth-home">
+              Home
+            </ButtonLink>
+          )}
         </div>
         <div className="hidden flex-1 flex-col justify-center gap-10 lg:flex">
           <Shelf />

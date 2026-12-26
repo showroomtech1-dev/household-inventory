@@ -58,7 +58,8 @@ Anyone can add a key of their own instead. It is used before the shared one and 
 
 1. Import the repository with **Root Directory** set to `client`.
 2. Set `VITE_API_URL` to the Render address and `VITE_GOOGLE_CLIENT_ID` to the same ID as the API.
-3. If the Render address isn't `https://homestock-api.onrender.com`, change it in the `connect-src` part of `client/vercel.json` too. Otherwise the browser blocks every API call.
+3. Set `VITE_CONTACT_EMAIL` to the address people should write to about their data. It is shown on the privacy page.
+4. If the Render address isn't `https://homestock-api.onrender.com`, change it in the `connect-src` part of `client/vercel.json` too. Otherwise the browser blocks every API call.
 
 ### 3. Google sign-in
 

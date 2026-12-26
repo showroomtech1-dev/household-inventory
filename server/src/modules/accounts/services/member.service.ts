@@ -1,5 +1,5 @@
 import { can, type HouseholdRole } from "../../../config/permissions";
-import { DEFAULT_CURRENCY } from "../../../config/constants";
+import { DEFAULT_CURRENCY, HOUSEHOLD } from "../../../config/constants";
 import { AppError } from "../../../shared/errors/AppError";
 import type { Actor } from "../../../shared/http/actor";
 import { runInTransaction, type Tx } from "../../../shared/repositories/transaction";
@@ -9,6 +9,7 @@ import { HouseholdRepository } from "../repositories/household.repository";
 import { InvitationRepository } from "../repositories/invitation.repository";
 import { MemberRepository } from "../repositories/member.repository";
 import { UserRepository } from "../repositories/user.repository";
+import type { CreateHouseholdInput } from "../validators/account.schema";
 import { AccountService } from "./account.service";
 import { SessionService } from "./session.service";
 
@@ -87,6 +88,22 @@ export class MemberService {
     });
     this.sessions.invalidateUser(actor.id);
     return this.account.me(actor, next);
+  }
+
+  /** For someone who looks after another home too. They own it, and it opens straight away. */
+  async addHousehold(actor: Actor, input: CreateHouseholdInput): Promise<MeDTO> {
+    const householdId = await runInTransaction(async (tx) => {
+      // So two at once can't go past the limit.
+      await this.users.lock(actor.id, tx);
+      const owned = (await this.members.households(actor.id, tx)).filter((h) => h.role === "owner").length;
+      if (owned >= HOUSEHOLD.maxOwned) throw AppError.conflict(`You can own up to ${HOUSEHOLD.maxOwned} households`);
+      const { id } = await this.households.createHousehold(input, tx);
+      await this.members.add({ householdId: id, userId: actor.id, role: "owner" }, tx);
+      await this.users.updateUser(actor.id, { householdId: id, viewingSample: false }, tx);
+      return id;
+    });
+    this.sessions.invalidateUser(actor.id);
+    return this.account.me(actor, householdId);
   }
 
   async switchTo(actor: Actor, householdId: string): Promise<MeDTO> {

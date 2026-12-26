@@ -41,6 +41,13 @@ export default function SignUpPage() {
           <Link to="/sign-in" state={state} className="font-semibold text-link hover:underline">
             Sign in
           </Link>
+          <span className="mt-3 block">
+            See{" "}
+            <Link to="/privacy" className="font-semibold text-link hover:underline" data-cy="sign-up-privacy">
+              what HomeStock keeps about you
+            </Link>
+            .
+          </span>
         </>
       }
     >

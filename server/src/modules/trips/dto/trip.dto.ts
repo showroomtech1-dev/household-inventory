@@ -48,6 +48,16 @@ export interface TripItemDTO {
   stockedAt: Date | null;
   /** The unit this item is kept in at home, when it is tracked. */
   stockUnit: Unit | null;
+  /** The small copy, as base64 JPEG. The full photo is fetched on its own. */
+  photo: { id: string; thumbnail: string } | null;
+}
+/** Work paid for at the market, such as grinding, and the items it was done on. */
+export interface TripServiceDTO {
+  id: string;
+  name: string;
+  description: string | null;
+  totalPrice: number | null;
+  tripItemIds: string[];
 }
 export interface TripCorrectionDTO {
   id: string;
@@ -62,6 +72,7 @@ export interface TripDTO extends Omit<TripListDTO, "itemNames"> {
   listName: string | null;
   currency: string;
   items: TripItemDTO[];
+  services: TripServiceDTO[];
   corrections: TripCorrectionDTO[];
 }
 export interface NewTripLine {

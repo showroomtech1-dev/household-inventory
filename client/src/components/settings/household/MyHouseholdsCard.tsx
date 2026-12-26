@@ -1,9 +1,11 @@
+import { Plus } from "lucide-react"
 import { useState } from "react"
 import { useAuth } from "../../../contexts/AuthContext"
 import { useHouseholdMoves, useMyHouseholds, usePeople } from "../../../hooks/useMembers"
 import { ROLE_LABELS } from "../../../utils/roles"
 import { Button } from "../../shared/Button"
 import { Badge } from "../../shared/Display"
+import { AddHouseholdDialog } from "../../layout/AddHouseholdDialog"
 import { RowList, Section } from "../../shared/Layout"
 import { ConfirmDialog } from "../../shared/Modal"
 import { QueryState } from "../../shared/States"
@@ -17,6 +19,7 @@ export function MyHouseholdsCard() {
   // The only owner has to hand over first.
   const canLeave = !me!.viewingSample && (me!.role !== "owner" || (people?.members.filter((m) => m.role === "owner").length ?? 0) > 1)
   const [leaving, setLeaving] = useState(false)
+  const [adding, setAdding] = useState(false)
   const invitations = data?.invitations ?? []
   const households = data?.households ?? []
   return (
@@ -44,8 +47,16 @@ export function MyHouseholdsCard() {
         </Section>
       )}
       <QueryState loading={loading} error={error} onRetry={refresh}>
-        {households.length > 1 && (
-          <Section title="Your households" description="You see one at a time. Nothing moves between them.">
+        {households.length > 0 && (
+          <Section
+            title="Your households"
+            description={households.length > 1 ? "You see one at a time. Nothing moves between them." : "Look after another home too? Add it and switch between them."}
+            action={
+              <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)} data-cy="household-add">
+                Add
+              </Button>
+            }
+          >
             <RowList aria-label="Your households">
               {households.map((h) => (
                 <li key={h.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5" data-cy="household-row">
@@ -71,6 +82,7 @@ export function MyHouseholdsCard() {
           Leave household
         </Button>
       )}
+      <AddHouseholdDialog open={adding} onClose={() => setAdding(false)} />
       <ConfirmDialog
         open={leaving}
         title={`Leave ${me!.household.name}?`}

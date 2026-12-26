@@ -12,6 +12,7 @@ import { Button } from "../shared/Button"
 import { Avatar } from "../shared/Display"
 import { Logo } from "../shared/Jar"
 import { Menu } from "../shared/Menu"
+import { HouseholdSwitcher, useHasSeveralHomes } from "./HouseholdSwitcher"
 import { MoreSheet } from "./MoreSheet"
 import { allowed, isActive, MORE, NAV, SIDEBAR, TABS, type NavItem } from "./navigation"
 
@@ -43,6 +44,7 @@ function SideLink({ item, active, badge }: { item: NavItem; active: boolean; bad
 function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
   const { me, signOut } = useAuth()
   const can = useCan()
+  const severalHomes = useHasSeveralHomes()
   const groups = SIDEBAR.map((g) => allowed(g, can)).filter((g) => g.length)
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-deep px-3 py-5 text-on-deep lg:flex">
@@ -50,6 +52,7 @@ function Sidebar({ pathname, unread }: { pathname: string; unread: number }) {
         <Logo />
         <span className="font-display text-xl font-semibold">HomeStock</span>
       </Link>
+      {severalHomes && <HouseholdSwitcher className="mb-4 w-full bg-deep-raised text-on-deep" />}
       <nav aria-label="Main" className="no-scrollbar flex-1 space-y-5 overflow-y-auto">
         {groups.map((group) => (
           <div key={group[0].to} className="space-y-1">
@@ -102,6 +105,7 @@ export function AppShell() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const unread = useUnreadCount()
+  const severalHomes = useHasSeveralHomes()
   const [moreOpen, setMoreOpen] = useState(false)
   const inMore = MORE.some((m) => isActive(m.to, pathname))
   return (
@@ -115,9 +119,9 @@ export function AppShell() {
           <div className="flex h-14 items-center gap-2 px-4">
             <Link to="/" className="flex items-center gap-2" aria-label="HomeStock home">
               <Logo className="size-8" />
-              <span className="font-display text-lg font-semibold">HomeStock</span>
+              {!severalHomes && <span className="font-display text-lg font-semibold">HomeStock</span>}
             </Link>
-            <span className="flex-1" />
+            <div className="min-w-0 flex-1">{severalHomes && <HouseholdSwitcher className="max-w-full text-fg hover:bg-subtle" />}</div>
             <AiTokenIndicator />
             <Link to="/notifications" className="relative grid size-11 place-items-center rounded-xl text-fg-muted hover:bg-subtle" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} data-cy="topbar-notifications">
               <Bell className="size-5.5" aria-hidden />

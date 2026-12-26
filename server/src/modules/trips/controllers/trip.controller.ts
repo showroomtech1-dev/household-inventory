@@ -3,9 +3,11 @@ import { authUser, input } from "../../../shared/http/request";
 import { ApiResponse } from "../../../shared/response/apiResponse";
 import { TripService } from "../services/trip.service";
 import { TripCorrectionService } from "../services/tripCorrection.service";
+import { TripExtrasService } from "../services/tripExtras.service";
 import * as s from "../validators/trip.schema";
 
 const trips = TripService.Instance;
+const extras = TripExtrasService.Instance;
 
 export class TripController {
   static async list(req: Request, res: Response): Promise<void> {
@@ -42,5 +44,33 @@ export class TripController {
     const { params, body } = input(req, s.correctTripItemSchema);
     await TripCorrectionService.Instance.correctItem(authUser(req), params.id, params.itemId, body);
     res.json(ApiResponse.ok("Item corrected", null));
+  }
+  static async photo(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.tripItemSchema);
+    res.json(ApiResponse.ok("Photo fetched", { data: await extras.photo(authUser(req), params.id, params.itemId) }));
+  }
+  static async setPhoto(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.setPhotoSchema);
+    await extras.setPhoto(authUser(req), params.id, params.itemId, body);
+    res.json(ApiResponse.ok("Photo saved", null));
+  }
+  static async removePhoto(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.tripItemSchema);
+    await extras.setPhoto(authUser(req), params.id, params.itemId, null);
+    res.json(ApiResponse.ok("Photo removed", null));
+  }
+  static async addService(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.addServiceSchema);
+    res.status(201).json(ApiResponse.created("Added to the trip", await extras.addService(authUser(req), params.id, body)));
+  }
+  static async updateService(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.updateServiceSchema);
+    await extras.updateService(authUser(req), params.id, params.serviceId, body);
+    res.json(ApiResponse.ok("Trip corrected", null));
+  }
+  static async removeService(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.serviceIdSchema);
+    await extras.removeService(authUser(req), params.id, params.serviceId);
+    res.json(ApiResponse.ok("Taken off this trip", null));
   }
 }

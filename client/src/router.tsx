@@ -19,6 +19,7 @@ export const router = createBrowserRouter([
     children: [
       // Opened from an email, signed in or not.
       { path: "/invite/:token", lazy: page(() => import("./pages/invite/InvitePage")) },
+      { path: "/privacy", lazy: page(() => import("./pages/PrivacyPage")) },
       {
         element: <PublicOnly />,
         children: [

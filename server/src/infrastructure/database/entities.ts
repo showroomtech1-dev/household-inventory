@@ -27,6 +27,8 @@ import { PriceHistory } from "../../modules/prices/entities/priceHistory.entity"
 import { ShoppingTrip } from "../../modules/trips/entities/shoppingTrip.entity";
 import { ShoppingTripItem } from "../../modules/trips/entities/shoppingTripItem.entity";
 import { TripCorrection } from "../../modules/trips/entities/tripCorrection.entity";
+import { TripItemPhoto } from "../../modules/trips/entities/tripItemPhoto.entity";
+import { TripServiceCharge, TripServiceItem } from "../../modules/trips/entities/tripService.entity";
 
 /** Explicit list: globbing breaks under tsx (Backend Guide §9.1). */
 export const entities = [
@@ -47,6 +49,9 @@ export const entities = [
   ShoppingTrip,
   ShoppingTripItem,
   TripCorrection,
+  TripItemPhoto,
+  TripServiceCharge,
+  TripServiceItem,
   HouseholdInventory,
   InventoryTransaction,
   PriceHistory,

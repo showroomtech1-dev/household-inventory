@@ -1,4 +1,4 @@
-import { wrapCall } from "../transport/http"
+import { idempotent, wrapCall } from "../transport/http"
 import type { Id } from "../types/api.types"
 import type { Me } from "../types/auth.types"
 import type { HouseholdRole, InvitationPreview, Invited, InviteRole, MyHouseholds, People } from "../types/member.types"
@@ -9,6 +9,8 @@ export const MemberEndpoints = {
   remove: (userId: Id) => wrapCall("DELETE", `/household/members/${userId}`),
   leave: () => wrapCall<Me>("POST", "/household/leave"),
   mine: () => wrapCall<MyHouseholds>("GET", "/account/households"),
+  /** Opens it too, so the answer is the account inside the new household. */
+  create: (payload: { name: string; currency: string }) => wrapCall<Me>("POST", "/account/households", payload, idempotent()),
   open: (id: Id) => wrapCall<Me>("POST", `/account/households/${id}/open`),
 }
 

@@ -3,6 +3,7 @@ import { authUser, input } from "../../../shared/http/request";
 import { ApiResponse } from "../../../shared/response/apiResponse";
 import { InvitationService } from "../services/invitation.service";
 import { MemberService } from "../services/member.service";
+import { createHouseholdSchema } from "../validators/account.schema";
 import * as s from "../validators/member.schema";
 
 const members = MemberService.Instance;
@@ -27,6 +28,10 @@ export class MemberController {
   }
   static async mine(req: Request, res: Response): Promise<void> {
     res.json(ApiResponse.ok("Households fetched", await members.mine(authUser(req))));
+  }
+  static async create(req: Request, res: Response): Promise<void> {
+    const { body } = input(req, createHouseholdSchema);
+    res.status(201).json(ApiResponse.created("Household added", await members.addHousehold(authUser(req), body)));
   }
   static async switchTo(req: Request, res: Response): Promise<void> {
     const { params } = input(req, s.householdIdSchema);
