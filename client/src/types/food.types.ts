@@ -1,6 +1,6 @@
 import type { Unit } from "../utils/units"
 import type { Id, ISODateTime, ISODay } from "./api.types"
-import type { StockStatus } from "./catalogue.types"
+import type { ItemRef, StockStatus } from "./catalogue.types"
 
 export type FoodView = "left" | "finished"
 export interface CookedFood {
@@ -14,26 +14,28 @@ export interface CookedFood {
   status: StockStatus
   finishedAt: ISODateTime | null
   note: string | null
+  ingredients: FoodIngredient[]
 }
-interface Amount {
+export interface Amount {
   quantity: number
   unit: Unit
 }
-/** An ingredient set against what is at home, before anything is taken out. */
-export interface IngredientUse {
+/** An ingredient of a recipe or a pot. `atHome` is null when it isn't in household stock at all, and 0 when it ran out. */
+export interface FoodIngredient extends Amount {
   itemId: Id
   name: string
-  needed: Amount
   atHome: Amount | null
-  /** In the stock's own unit. Null when the two units can't be compared. */
-  suggested: number | null
 }
-export interface CookInput {
+interface UsedInput {
+  uses: (ItemRef & Amount)[]
+  /** Move household stock to match, where it is kept in a unit that converts. */
+  takeFromStock: boolean
+}
+export interface CookInput extends UsedInput {
   mealId?: Id
   name?: string
   portions: number
   cookedOn: ISODay
   note: string | null
-  uses: ({ itemId: Id } & Amount)[]
 }
-export type CorrectFoodInput = Pick<CookedFood, "portions" | "portionsLeft" | "cookedOn" | "note">
+export type EditFoodInput = Pick<CookedFood, "name" | "portions" | "portionsLeft" | "cookedOn" | "note"> & UsedInput

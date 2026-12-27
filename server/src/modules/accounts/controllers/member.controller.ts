@@ -37,6 +37,10 @@ export class MemberController {
     const { params } = input(req, s.householdIdSchema);
     res.json(ApiResponse.ok("Household opened", await members.switchTo(authUser(req), params.id)));
   }
+  static async deleteHousehold(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.householdIdSchema);
+    res.json(ApiResponse.ok("Household deleted", await members.deleteHousehold(authUser(req), params.id)));
+  }
   static async invite(req: Request, res: Response): Promise<void> {
     const { body } = input(req, s.inviteSchema);
     res.status(201).json(ApiResponse.created("Invitation ready", await invitations.invite(authUser(req), body)));

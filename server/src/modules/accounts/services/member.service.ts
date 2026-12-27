@@ -2,6 +2,7 @@ import { can, type HouseholdRole } from "../../../config/permissions";
 import { DEFAULT_CURRENCY, HOUSEHOLD } from "../../../config/constants";
 import { AppError } from "../../../shared/errors/AppError";
 import type { Actor } from "../../../shared/http/actor";
+import { logger } from "../../../infrastructure/logger/logger";
 import { runInTransaction, type Tx } from "../../../shared/repositories/transaction";
 import type { MeDTO } from "../dto/account.dto";
 import type { MyHouseholdsDTO, PeopleDTO } from "../dto/member.dto";
@@ -117,12 +118,32 @@ export class MemberService {
     return this.account.me(actor, householdId);
   }
 
+  /** Takes everyone out and closes it for good. The records stay in the database, but nobody can open them. */
+  async deleteHousehold(actor: Actor, householdId: string): Promise<MeDTO> {
+    const people = await runInTransaction(async (tx) => {
+      const found = await this.members.lockHousehold(householdId, tx);
+      const role = found ? await this.members.roleOf(actor.id, householdId, tx) : null;
+      if (!role) throw AppError.notFound("You're not in that household");
+      if (role !== "owner") throw AppError.forbidden("Only an owner can delete a household");
+      const ids = await this.members.everyone(householdId, tx);
+      for (const id of ids) await this.takeOut(id, householdId, tx);
+      await this.households.softDelete(householdId, tx);
+      return ids;
+    });
+    people.forEach((id) => this.sessions.invalidateUser(id));
+    logger.info({ actorId: actor.id, householdId, people: people.length }, "household deleted");
+    const now = await this.users.findForAuth({ id: actor.id });
+    return this.account.me(actor, actor.viewingSample ? actor.householdId : now?.householdId);
+  }
+
   private async keepAnOwner(householdId: string, tx: Tx): Promise<void> {
     if ((await this.members.owners(householdId, tx)) < 2) throw AppError.conflict(LAST_OWNER);
   }
 
   /** Ends a membership. Whoever was in that household is moved to one of their others, or to a new one of their own. */
   private async takeOut(userId: string, householdId: string, tx: Tx): Promise<string> {
+    // Locked first: if two of their households go at once, the second must see where the first one sent them.
+    await this.users.lock(userId, tx);
     await this.members.leave(userId, householdId, tx);
     const user = await this.users.findForAuth({ id: userId }, tx);
     if (!user) throw AppError.notFound(NOT_A_MEMBER);

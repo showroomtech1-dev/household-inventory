@@ -3,7 +3,7 @@ import { useAuth } from "../contexts/AuthContext"
 import { InvitationEndpoints, MemberEndpoints } from "../endpoints/member.endpoints"
 import type { Id } from "../types/api.types"
 import type { Me } from "../types/auth.types"
-import type { HouseholdRole } from "../types/member.types"
+import type { HouseholdRole, MyHousehold } from "../types/member.types"
 import { AFFECTS } from "./queryKeys"
 import { useApiMutation, useApiQuery } from "./useApi"
 
@@ -25,7 +25,7 @@ export function useMemberActions() {
 
 /** Moving between households. Everything on screen belongs to one of them, so setMe clears the rest. */
 export function useHouseholdMoves() {
-  const { setMe } = useAuth()
+  const { me: now, setMe } = useAuth()
   const navigate = useNavigate()
   const go = (me: Me) => {
     void navigate("/")
@@ -36,6 +36,12 @@ export function useHouseholdMoves() {
     create: useApiMutation(MemberEndpoints.create, { success: moved("Now in"), onSuccess: go }),
     open: useApiMutation(MemberEndpoints.open, { success: moved("Now in"), onSuccess: go }),
     leave: useApiMutation(MemberEndpoints.leave, { success: moved("You've left. Now in"), onSuccess: go }),
+    /** Deleting one that isn't open leaves you where you are. */
+    remove: useApiMutation((h: MyHousehold) => MemberEndpoints.deleteHousehold(h.id), {
+      success: (me, h) => (me.household.id === now?.household.id ? `${h.name} deleted` : `${h.name} deleted. ${me.household.name === h.name ? "Another household is open now" : `Now in ${me.household.name}`}`),
+      onSuccess: (me) => me.household.id !== now?.household.id && go(me),
+      invalidate: [["households"]],
+    }),
     accept: useApiMutation(InvitationEndpoints.accept, { success: moved("Welcome to"), onSuccess: go }),
     decline: useApiMutation(InvitationEndpoints.decline, { success: "Invitation declined", invalidate: [["households"]] }),
   }

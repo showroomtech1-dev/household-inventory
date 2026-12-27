@@ -1,14 +1,16 @@
-import { Plus } from "lucide-react"
+import { Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useAuth } from "../../../contexts/AuthContext"
 import { useHouseholdMoves, useMyHouseholds, usePeople } from "../../../hooks/useMembers"
+import type { MyHousehold } from "../../../types/member.types"
 import { ROLE_LABELS } from "../../../utils/roles"
-import { Button } from "../../shared/Button"
+import { Button, IconButton } from "../../shared/Button"
 import { Badge } from "../../shared/Display"
 import { AddHouseholdDialog } from "../../layout/AddHouseholdDialog"
 import { RowList, Section } from "../../shared/Layout"
 import { ConfirmDialog } from "../../shared/Modal"
 import { QueryState } from "../../shared/States"
+import { DeleteHouseholdDialog } from "./DeleteHouseholdDialog"
 
 /** Invitations waiting for you, the households you're in, and the way out of this one. */
 export function MyHouseholdsCard() {
@@ -20,6 +22,7 @@ export function MyHouseholdsCard() {
   const canLeave = !me!.viewingSample && (me!.role !== "owner" || (people?.members.filter((m) => m.role === "owner").length ?? 0) > 1)
   const [leaving, setLeaving] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [deleting, setDeleting] = useState<MyHousehold | null>(null)
   const invitations = data?.invitations ?? []
   const households = data?.households ?? []
   return (
@@ -71,6 +74,11 @@ export function MyHouseholdsCard() {
                       Switch
                     </Button>
                   )}
+                  {h.role === "owner" && (
+                    <IconButton label={`Delete ${h.name}`} className="-mr-2" onClick={() => setDeleting(h)} data-cy="household-delete">
+                      <Trash2 className="size-4.5" aria-hidden />
+                    </IconButton>
+                  )}
                 </li>
               ))}
             </RowList>
@@ -83,6 +91,7 @@ export function MyHouseholdsCard() {
         </Button>
       )}
       <AddHouseholdDialog open={adding} onClose={() => setAdding(false)} />
+      <DeleteHouseholdDialog household={deleting} last={households.length === 1} onClose={() => setDeleting(null)} />
       <ConfirmDialog
         open={leaving}
         title={`Leave ${me!.household.name}?`}

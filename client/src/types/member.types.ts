@@ -49,6 +49,8 @@ export interface MyHousehold {
   id: Id
   name: string
   role: HouseholdRole
+  /** Everyone in it, you included. */
+  people: number
   current: boolean
 }
 export interface ReceivedInvitation {

@@ -10,9 +10,9 @@ export class MemberRepository extends BaseRepository<HouseholdMember> {
     super(HouseholdMember);
   }
 
-  /** Every change to who is in a household takes this lock first, so two at once can't leave it without an owner. */
+  /** Every change to who is in a household takes this lock first, so two at once can't leave it without an owner. It doesn't hold up someone being moved here from a household that is being deleted. */
   async lockHousehold(householdId: string, tx: Tx): Promise<boolean> {
-    return (await this.sql(`SELECT id FROM households WHERE id = $1 AND deleted_at IS NULL AND NOT is_sample FOR UPDATE`, [householdId], tx)).length > 0;
+    return (await this.sql(`SELECT id FROM households WHERE id = $1 AND deleted_at IS NULL AND NOT is_sample FOR NO KEY UPDATE`, [householdId], tx)).length > 0;
   }
 
   async add(data: { householdId: string; userId: string; role: HouseholdRole }, tx: Tx): Promise<void> {
@@ -40,6 +40,12 @@ export class MemberRepository extends BaseRepository<HouseholdMember> {
     await this.repo(tx).delete({ userId, householdId });
   }
 
+  /** Always in the same order, so two households being deleted at once can't block each other. */
+  async everyone(householdId: string, tx: Tx): Promise<string[]> {
+    const rows = await this.sql<{ id: string }>(`SELECT u.id FROM household_members m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL WHERE m.household_id = $1 ORDER BY u.id`, [householdId], tx);
+    return rows.map((r) => r.id);
+  }
+
   /** IDX on household_id. Owners first, then whoever joined earliest. */
   list(householdId: string): Promise<(Omit<MemberDTO, "email"> & { email: string })[]> {
     return this.sql(
@@ -53,7 +59,7 @@ export class MemberRepository extends BaseRepository<HouseholdMember> {
   /** UQ_household_members_person. The one they own comes first, so it is also where they land when they leave another. */
   households(userId: string, tx?: Tx): Promise<Omit<MyHouseholdDTO, "current">[]> {
     return this.sql(
-      `SELECT h.id, h.name, m.role FROM household_members m JOIN households h ON h.id = m.household_id AND h.deleted_at IS NULL
+      `SELECT h.id, h.name, m.role, (SELECT count(*)::int FROM household_members o WHERE o.household_id = h.id) AS people FROM household_members m JOIN households h ON h.id = m.household_id AND h.deleted_at IS NULL
         WHERE m.user_id = $1 ORDER BY (m.role = 'owner') DESC, m.created_at, h.id`,
       [userId],
       tx,

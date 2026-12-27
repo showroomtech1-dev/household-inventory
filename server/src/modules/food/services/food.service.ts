@@ -1,16 +1,18 @@
 import { can } from "../../../config/permissions";
 import { plural } from "../../../shared/domain/text";
+import { convert, round3 } from "../../../shared/domain/units";
 import { AppError } from "../../../shared/errors/AppError";
 import type { Actor } from "../../../shared/http/actor";
 import { runInTransaction, type Tx } from "../../../shared/repositories/transaction";
 import { daysBetween, todayIn } from "../../../shared/utils/dates";
 import { worsened } from "../../inventory/domain/stockRules";
+import { CatalogueService } from "../../catalogue/services/catalogue.service";
 import { InventoryRepository } from "../../inventory/repositories/inventory.repository";
 import { InventoryService } from "../../inventory/services/inventory.service";
 import { MealService } from "../../meals/services/meal.service";
 import { NotificationService } from "../../notifications/services/notification.service";
-import { foodStatus, ingredientUses } from "../domain/foodRules";
-import type { FoodRecord, IngredientUse } from "../dto/food.dto";
+import { foodStatus, recipeFor, stockMove } from "../domain/foodRules";
+import type { FoodDTO, FoodRecord, IngredientDTO, UsedRecord } from "../dto/food.dto";
 import { FoodRepository } from "../repositories/food.repository";
 import type { CookInput, CorrectFoodInput, ListFoodQuery } from "../validators/food.schema";
 
@@ -20,6 +22,7 @@ export class FoodService {
   private constructor(
     private readonly food = FoodRepository.Instance,
     private readonly meals = MealService.Instance,
+    private readonly catalogue = CatalogueService.Instance,
     private readonly stock = InventoryRepository.Instance,
     private readonly inventory = InventoryService.Instance,
     private readonly notifications = NotificationService.Instance,
@@ -29,19 +32,24 @@ export class FoodService {
     return this.food.list(actor.householdId, query.view, query);
   }
 
+  async detail(actor: Actor, id: string): Promise<FoodDTO> {
+    const row = await this.food.detail(id, actor.householdId);
+    if (!row) throw AppError.notFound("Cooked food not found");
+    return row;
+  }
+
   /** Changes nothing: the person looks at the amounts first. */
-  async uses(actor: Actor, mealId: string, portions?: number): Promise<IngredientUse[]> {
+  async recipe(actor: Actor, mealId: string, portions?: number): Promise<IngredientDTO[]> {
     const meal = await this.meals.detail(actor, mealId);
     const rows = await this.stock.stockOf(
       meal.ingredients.map((i) => i.itemId),
       actor.householdId,
     );
-    return ingredientUses(meal.ingredients, (portions ?? meal.servings) / meal.servings, new Map(rows.map((r) => [r.itemId, r])));
+    return recipeFor(meal.ingredients, (portions ?? meal.servings) / meal.servings, new Map(rows.map((r) => [r.itemId, r])));
   }
 
   async cook(actor: Actor, input: CookInput): Promise<{ id: string }> {
-    // Anyone may say what they cooked. Taking things out of stock is for those who manage it.
-    if (input.uses.length && !can(actor, "inventory.manage")) throw AppError.forbidden("Only an owner or manager can take ingredients out of household stock");
+    this.assertStock(actor, input);
     const name = input.mealId ? (await this.meals.detail(actor, input.mealId)).name : input.name!;
     return runInTransaction(async (tx) => {
       const { portions, cookedOn, note = null } = input;
@@ -61,7 +69,7 @@ export class FoodService {
         },
         tx,
       );
-      await this.inventory.useUp(actor, input.uses, `Cooked ${name}`, tx);
+      await this.setIngredients(actor, { id, name }, input.uses, input.takeFromStock, tx);
       return { id };
     });
   }
@@ -89,11 +97,13 @@ export class FoodService {
 
   /** Sets it to what the person says is there, which can also bring back something marked finished by mistake. */
   async correct(actor: Actor, id: string, input: CorrectFoodInput): Promise<void> {
+    this.assertStock(actor, input);
     await runInTransaction(async (tx) => {
       const row = await this.locked(actor, id, tx);
-      const { portions, portionsLeft, cookedOn, note = row.note } = input;
+      const { name = row.name, portions, portionsLeft, cookedOn, note = row.note } = input;
       const recounted = portions !== row.portions || portionsLeft !== row.portionsLeft;
-      await this.change(actor, row, { portions, portionsLeft, cookedOn, note, flaggedLow: recounted ? false : row.flaggedLow }, tx);
+      await this.change(actor, row, { name, portions, portionsLeft, cookedOn, note, flaggedLow: recounted ? false : row.flaggedLow }, tx);
+      if (input.uses) await this.setIngredients(actor, { id, name }, input.uses, input.takeFromStock, tx);
     });
   }
 
@@ -105,6 +115,29 @@ export class FoodService {
     });
   }
 
+  /** Anyone may say what went in. Changing household stock is for those who manage it. */
+  private assertStock(actor: Actor, input: Pick<CookInput, "takeFromStock"> & { uses?: CookInput["uses"] }): void {
+    if (input.uses?.length && input.takeFromStock && !can(actor, "inventory.manage")) throw AppError.forbidden("Only an owner or manager can take ingredients out of household stock");
+  }
+
+  /** Replaces the pot's ingredients, and moves only the difference in household stock. */
+  private async setIngredients(actor: Actor, food: { id: string; name: string }, uses: CookInput["uses"], takeFromStock: boolean, tx: Tx): Promise<void> {
+    const items = await this.catalogue.resolve(actor, uses, tx);
+    const twice = items.find((item, i) => items.findIndex((x) => x.id === item.id) !== i);
+    if (twice) throw AppError.unprocessable(`${twice.name} is listed twice`);
+    const before = new Map((await this.food.ingredients(food.id, tx)).map((r) => [r.itemId, r]));
+    const after = new Map(uses.map(({ quantity, unit }, i) => [items[i].id, { quantity, unit }]));
+    const moved = takeFromStock ? await this.inventory.moveForFood(actor, [...before.keys(), ...after.keys()], (itemId, unit) => stockMove(before.get(itemId), after.get(itemId), unit), food.name, tx) : null;
+    const rows = [...after].map(([itemId, amount]): UsedRecord => {
+      const { taken = 0, takenUnit = null } = before.get(itemId) ?? {};
+      const move = moved?.get(itemId);
+      if (!move) return { itemId, ...amount, taken, takenUnit };
+      const earlier = takenUnit ? (convert(taken, takenUnit, move.unit) ?? 0) : 0;
+      return { itemId, ...amount, taken: Math.max(0, round3(earlier + move.quantity)), takenUnit: move.unit };
+    });
+    await this.food.replaceIngredients(food.id, rows, tx);
+  }
+
   private async locked(actor: Actor, id: string, tx: Tx): Promise<FoodRecord> {
     const row = await this.food.lock(id, actor.householdId, tx);
     if (!row) throw AppError.notFound("Cooked food not found");
@@ -112,7 +145,7 @@ export class FoodService {
   }
 
   /** Every change goes through here: decide the status, save, and tell the household if it got worse. */
-  private async change(actor: Actor, row: FoodRecord, next: Partial<Pick<FoodRecord, "portions" | "portionsLeft" | "cookedOn" | "note" | "flaggedLow">>, tx: Tx): Promise<void> {
+  private async change(actor: Actor, row: FoodRecord, next: Partial<Pick<FoodRecord, "name" | "portions" | "portionsLeft" | "cookedOn" | "note" | "flaggedLow">>, tx: Tx): Promise<void> {
     const merged = { ...row, ...next };
     const status = foodStatus(merged.portions, merged.portionsLeft, merged.flaggedLow);
     const statusSince = status === row.status ? row.statusSince : new Date();

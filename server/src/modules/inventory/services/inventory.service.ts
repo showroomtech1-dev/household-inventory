@@ -179,16 +179,22 @@ export class InventoryService {
     await this.change(who, row, { quantity: round3(row.quantity + amount), flaggedLow: false }, entry, tx);
   }
 
-  /** Takes what a meal used out of stock. Using more than there is empties it. Always in the same order, so two cooks at once can't block each other. */
-  async useUp(who: Who, uses: { itemId: string; quantity: number; unit: Unit }[], note: string, tx: Tx): Promise<void> {
-    const ordered = [...uses].sort((a, b) => a.itemId.localeCompare(b.itemId));
-    const items = ordered.length ? await this.catalogue.resolve(who, ordered, tx) : [];
-    for (const [i, { itemId, quantity, unit }] of ordered.entries()) {
+  /**
+   * Moves stock for food that was cooked, and says how much of each item really moved. `amountFor` is given the stock's unit: above 0 takes out, below 0 puts back.
+   * Items that aren't in stock are left alone, and using more than there is empties it. Always in the same order, so two cooks at once can't block each other.
+   */
+  async moveForFood(who: Who, itemIds: string[], amountFor: (itemId: string, unit: Unit) => number, food: string, tx: Tx): Promise<Map<string, { quantity: number; unit: Unit }>> {
+    const moved = new Map<string, { quantity: number; unit: Unit }>();
+    for (const itemId of [...new Set(itemIds)].sort()) {
       const row = await this.inventory.lock({ itemId }, who.householdId, tx);
-      if (!row) throw AppError.conflict(`${items[i].name} is no longer in your household stock`);
-      const amount = this.inStockUnit(quantity, unit, row, items[i].name);
-      await this.change(who, row, { quantity: Math.max(0, round3(row.quantity - amount)) }, { kind: "use", note }, tx);
+      if (!row) continue;
+      const quantity = Math.max(0, round3(row.quantity - amountFor(itemId, row.unit)));
+      if (quantity === row.quantity) continue;
+      const used = quantity < row.quantity;
+      await this.change(who, row, { quantity }, used ? { kind: "use", note: `Cooked ${food}` } : { kind: "adjust", note: `Not used in ${food}` }, tx);
+      moved.set(itemId, { quantity: round3(row.quantity - quantity), unit: row.unit });
     }
+    return moved;
   }
 
   private inStockUnit(quantity: number, unit: Unit, row: InventoryRecord, name = "This item"): number {

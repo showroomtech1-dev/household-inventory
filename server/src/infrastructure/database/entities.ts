@@ -12,6 +12,7 @@ import { AiUsageLog } from "../../modules/ai/entities/aiUsageLog.entity";
 import { Item } from "../../modules/catalogue/entities/item.entity";
 import { ItemCategory } from "../../modules/catalogue/entities/itemCategory.entity";
 import { CookedFood } from "../../modules/food/entities/cookedFood.entity";
+import { CookedFoodIngredient } from "../../modules/food/entities/cookedFoodIngredient.entity";
 import { IdempotencyKey } from "../../modules/idempotency/entities/idempotencyKey.entity";
 import { HouseholdInventory } from "../../modules/inventory/entities/householdInventory.entity";
 import { InventoryTransaction } from "../../modules/inventory/entities/inventoryTransaction.entity";
@@ -47,6 +48,7 @@ export const entities = [
   Meal,
   MealIngredient,
   CookedFood,
+  CookedFoodIngredient,
   ShoppingList,
   ShoppingListItem,
   ShoppingTrip,

@@ -24,14 +24,21 @@ export interface FoodDTO {
   status: StockStatus;
   finishedAt: Date | null;
   note: string | null;
+  ingredients: IngredientDTO[];
 }
-/** An ingredient set against what is at home, before anything is taken out. */
-export interface IngredientUse {
+export interface Amount {
+  quantity: number;
+  unit: Unit;
+}
+/** An ingredient of a recipe or a pot. `atHome` is null when it isn't in household stock at all, and 0 when it ran out. */
+export interface IngredientDTO extends Amount {
   itemId: string;
   name: string;
-  needed: { quantity: number; unit: Unit };
-  /** Null when none is in stock. */
-  atHome: { quantity: number; unit: Unit } | null;
-  /** How much to take out, in the stock's own unit. Null when the two units can't be compared, so the person has to say. */
-  suggested: number | null;
+  atHome: Amount | null;
+}
+/** As stored: `taken` is what really left household stock for it. */
+export interface UsedRecord extends Amount {
+  itemId: string;
+  taken: number;
+  takenUnit: Unit | null;
 }

@@ -35,6 +35,8 @@ export interface MyHouseholdDTO {
   id: string;
   name: string;
   role: HouseholdRole;
+  /** Everyone in it, this person included. */
+  people: number;
   current: boolean;
 }
 export interface ReceivedInvitationDTO {

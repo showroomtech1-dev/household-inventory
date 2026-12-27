@@ -12,6 +12,8 @@ export const MemberEndpoints = {
   /** Opens it too, so the answer is the account inside the new household. */
   create: (payload: { name: string; currency: string }) => wrapCall<Me>("POST", "/account/households", payload, idempotent()),
   open: (id: Id) => wrapCall<Me>("POST", `/account/households/${id}/open`),
+  /** Answers with the account in whichever household is open afterwards. */
+  deleteHousehold: (id: Id) => wrapCall<Me>("DELETE", `/account/households/${id}`),
 }
 
 export const InvitationEndpoints = {

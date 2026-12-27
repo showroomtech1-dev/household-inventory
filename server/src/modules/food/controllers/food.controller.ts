@@ -12,9 +12,13 @@ export class FoodController {
     const result = await food.list(authUser(req), query);
     res.json(ApiResponse.ok("Cooked food fetched", result.data, result.meta));
   }
-  static async uses(req: Request, res: Response): Promise<void> {
-    const { params, query } = input(req, s.ingredientUsesSchema);
-    res.json(ApiResponse.ok("Ingredients checked", await food.uses(authUser(req), params.id, query.portions)));
+  static async detail(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.foodIdSchema);
+    res.json(ApiResponse.ok("Cooked food fetched", await food.detail(authUser(req), params.id)));
+  }
+  static async recipe(req: Request, res: Response): Promise<void> {
+    const { params, query } = input(req, s.recipeSchema);
+    res.json(ApiResponse.ok("Ingredients checked", await food.recipe(authUser(req), params.id, query.portions)));
   }
   static async cook(req: Request, res: Response): Promise<void> {
     const { body } = input(req, s.cookSchema);

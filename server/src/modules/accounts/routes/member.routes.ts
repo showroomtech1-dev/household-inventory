@@ -21,5 +21,7 @@ export const memberRoutes = Router()
   .get("/account/households", authorise("account.manage"), C.mine)
   .post("/account/households", authorise("account.manage"), idempotent, validate(createHouseholdSchema), C.create)
   .post("/account/households/:id/open", authorise("account.manage"), validate(s.householdIdSchema), C.switchTo)
+  // Whether they own it is checked on the household itself: it may not be the one that's open.
+  .delete("/account/households/:id", authorise("account.manage"), validate(s.householdIdSchema), C.deleteHousehold)
   .post("/invitations/:id/accept", authorise("account.manage"), validate(s.invitationIdSchema), C.accept)
   .post("/invitations/:id/decline", authorise("account.manage"), validate(s.invitationIdSchema), C.decline);

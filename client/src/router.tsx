@@ -42,6 +42,7 @@ export const router = createBrowserRouter([
                   { path: "/", lazy: page(() => import("./pages/DashboardPage")) },
                   { path: "/meals", lazy: page(() => import("./pages/meals/MealsPage")) },
                   { path: "/meals/cooked", lazy: page(() => import("./pages/meals/CookedFoodPage")) },
+                  { path: "/meals/cooked/:id", lazy: page(() => import("./pages/meals/EditFoodPage")) },
                   { path: "/meals/cooked/new", lazy: page(() => import("./pages/meals/CookPage")) },
                   { path: "/meals/:id", lazy: page(() => import("./pages/meals/MealFormPage")) },
                   { path: "/lists", lazy: page(() => import("./pages/lists/ListsPage")) },
