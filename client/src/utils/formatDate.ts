@@ -13,6 +13,7 @@ export const relative = (iso: ISODateTime): string => {
   return near ? "just now" : formatDistanceToNowStrict(new Date(iso), { addSuffix: true })
 }
 
+export const toDay = (iso: ISODateTime, timeZone: string): ISODay => formatInTimeZone(iso, timeZone, "yyyy-MM-dd")
 export const isPast = (iso: ISODateTime): boolean => Date.parse(iso) <= Date.now()
 export const hoursFromNow = (hours: number): ISODateTime => new Date(Date.now() + hours * 3_600_000).toISOString()
 

@@ -47,7 +47,7 @@ function Fields({ list, onClose, onSaved }: Omit<Props, "open">) {
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
       <Input label="Name" placeholder="e.g. Saturday market" hint={list ? undefined : "Leave it empty and we'll name it by date."} {...register("name")} error={errors.name?.message} data-cy="list-name" />
-      <Input label="When are you going? (optional)" type="date" {...register("plannedFor")} error={errors.plannedFor?.message} data-cy="list-date" />
+      <Input label="When are you going? (optional)" type="date" clearable {...register("plannedFor")} error={errors.plannedFor?.message} data-cy="list-date" />
       <Controller control={control} name="marketId" render={({ field }) => <MarketSelect label="Where? (optional)" placeholder="Decide later" value={field.value} onChange={field.onChange} creatable data-cy="list-market" />} />
       <Textarea label="Notes (optional)" rows={2} {...register("notes")} error={errors.notes?.message} data-cy="list-notes" />
       <Button type="submit" className="w-full" loading={create.loading || update.loading} data-cy="list-save">

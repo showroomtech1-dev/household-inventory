@@ -11,6 +11,7 @@ import { AiSetting } from "../../modules/ai/entities/aiSetting.entity";
 import { AiUsageLog } from "../../modules/ai/entities/aiUsageLog.entity";
 import { Item } from "../../modules/catalogue/entities/item.entity";
 import { ItemCategory } from "../../modules/catalogue/entities/itemCategory.entity";
+import { CookedFood } from "../../modules/food/entities/cookedFood.entity";
 import { IdempotencyKey } from "../../modules/idempotency/entities/idempotencyKey.entity";
 import { HouseholdInventory } from "../../modules/inventory/entities/householdInventory.entity";
 import { InventoryTransaction } from "../../modules/inventory/entities/inventoryTransaction.entity";
@@ -45,6 +46,7 @@ export const entities = [
   Market,
   Meal,
   MealIngredient,
+  CookedFood,
   ShoppingList,
   ShoppingListItem,
   ShoppingTrip,

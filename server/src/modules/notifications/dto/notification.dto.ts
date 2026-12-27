@@ -1,4 +1,4 @@
-export const NOTIFICATION_TYPES = ["inventory.running_low", "inventory.finished", "inventory.not_replenished", "list.stale_items", "reminder.due"] as const;
+export const NOTIFICATION_TYPES = ["inventory.running_low", "inventory.finished", "inventory.not_replenished", "food.running_low", "food.finished", "list.stale_items", "reminder.due"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /** Everything shows in the app; only reminders are emailed unless the person asks for more. */

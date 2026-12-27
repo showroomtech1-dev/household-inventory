@@ -6,7 +6,7 @@ import { ButtonLink } from "../components/shared/Button"
 import { Logo } from "../components/shared/Jar"
 
 /** Change this whenever the page changes. */
-const UPDATED = "26 December 2026"
+const UPDATED = "27 December 2026"
 const LOCATION = "Port Harcourt, Rivers State, Nigeria"
 const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim()
 
@@ -24,7 +24,7 @@ const STORED = [
       "Your name, email address and time zone. If you set a password, we keep a scrambled version (a hash) that can't be turned back into the password. If you use Google, we keep your Google account ID and the web address of your profile picture.",
   },
   { what: "Your household", detail: "Its name and currency, who belongs to it and each person's role." },
-  { what: "What you record", detail: "Items and stock, meals, shopping lists, markets, trips, prices, corrections and any notes you write. Many records also note who added them and when." },
+  { what: "What you record", detail: "Items and stock, meals, cooked food, shopping lists, markets, trips, prices, corrections and any notes you write. Many records also note who added them and when." },
   { what: "Photos of items", detail: "Only the ones you attach to something you bought. They're made smaller on your device first, which also removes the location a phone can hide inside a photo." },
   { what: "Reminders and alerts", detail: "The reminders you set, the alerts we raised, your choices about them, and whether each email was sent." },
   { what: "Invitations", detail: "The email address you invite and the role you picked." },
@@ -113,8 +113,8 @@ export default function PrivacyPage() {
 
         <Part title="Who can see it">
           <p className="text-fg-muted">
-            Everyone in your household sees its lists, stock and meals, and each other's names and pictures. Owners and managers also see trips, prices and reports. Only owners see other members' email addresses. If you join someone else's
-            household, the same applies to you there.
+            Everyone in your household sees its lists, stock, meals and cooked food, and each other's names and pictures. Owners and managers also see trips, prices and reports. Only owners see other members' email addresses. If you join
+            someone else's household, the same applies to you there.
           </p>
           <p className="text-fg-muted">The people who run HomeStock can reach the database in order to keep the service working.</p>
           <p className="text-fg-muted">These companies handle information for us:</p>
@@ -167,7 +167,7 @@ export default function PrivacyPage() {
               </div>
             ))}
           </dl>
-          <p className="text-fg-muted">When you remove a list, meal, market, reminder or stock item in the app, it disappears from view, but a hidden copy stays in the database. A photo you remove from an item is deleted.</p>
+          <p className="text-fg-muted">When you remove a list, meal, cooked food, market, reminder or stock item in the app, it disappears from view, but a hidden copy stays in the database. A photo you remove from an item is deleted.</p>
         </Part>
 
         <Part title="Seeing, correcting or deleting your information">

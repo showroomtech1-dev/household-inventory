@@ -4,7 +4,21 @@ export type HouseholdRole = "owner" | "manager" | "helper"
 export type InviteRole = Exclude<HouseholdRole, "owner">
 /** Mirrors the backend PERMISSIONS a household role can hold. */
 export type Permission =
-  "household.manage" | "member.manage" | "catalogue.manage" | "market.manage" | "meal.manage" | "list.contribute" | "list.manage" | "inventory.flag" | "inventory.manage" | "trip.read" | "trip.manage" | "price.read" | "report.read"
+  | "household.manage"
+  | "member.manage"
+  | "catalogue.manage"
+  | "market.manage"
+  | "meal.manage"
+  | "food.record"
+  | "food.manage"
+  | "list.contribute"
+  | "list.manage"
+  | "inventory.flag"
+  | "inventory.manage"
+  | "trip.read"
+  | "trip.manage"
+  | "price.read"
+  | "report.read"
 
 export interface Member {
   userId: Id

@@ -1,5 +1,6 @@
 import type { Unit } from "../utils/units"
 import type { Id, ISODay } from "./api.types"
+import type { CookedFood } from "./food.types"
 import type { InventorySummary } from "./inventory.types"
 import type { ShoppingListSummary } from "./list.types"
 import type { Reminder } from "./notification.types"
@@ -26,6 +27,8 @@ export interface Dashboard {
   /** Null for someone whose role doesn't show what the household spends. */
   spending: Spending | null
   reminders: Reminder[]
+  /** What is left to eat, oldest first. */
+  cookedFood: CookedFood[]
 }
 export type SuggestionKind = "finished" | "running_low" | "due" | "together"
 export interface Suggestion {

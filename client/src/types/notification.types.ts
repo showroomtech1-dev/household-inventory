@@ -1,6 +1,6 @@
 import type { Id, ISODateTime } from "./api.types"
 
-export type NotificationType = "inventory.running_low" | "inventory.finished" | "inventory.not_replenished" | "list.stale_items" | "reminder.due"
+export type NotificationType = "inventory.running_low" | "inventory.finished" | "inventory.not_replenished" | "food.running_low" | "food.finished" | "list.stale_items" | "reminder.due"
 export type NotificationView = "all" | "unread" | "snoozed"
 export interface AppNotification {
   id: Id

@@ -10,8 +10,8 @@ import { Jar } from "../shared/Jar"
 import { Menu } from "../shared/Menu"
 
 function TypeIcon({ type }: { type: NotificationType }) {
-  if (type === "inventory.running_low") return <Jar status="running_low" className="size-6" />
-  if (type === "inventory.finished") return <Jar status="finished" className="size-6" />
+  if (type === "inventory.running_low" || type === "food.running_low") return <Jar status="running_low" className="size-6" />
+  if (type === "inventory.finished" || type === "food.finished") return <Jar status="finished" className="size-6" />
   const Icon = type === "inventory.not_replenished" ? PackageX : type === "list.stale_items" ? ClipboardList : BellRing
   return <Icon className="size-6 shrink-0 text-link" aria-hidden />
 }

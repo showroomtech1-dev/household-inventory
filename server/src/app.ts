@@ -10,6 +10,7 @@ import { memberRoutes, publicInvitationRoutes } from "./modules/accounts/routes/
 import { aiRoutes, PHOTO_PATH } from "./modules/ai/routes/ai.routes";
 import { catalogueRoutes } from "./modules/catalogue/routes/catalogue.routes";
 import { dashboardRoutes } from "./modules/dashboard/routes/dashboard.routes";
+import { foodRoutes } from "./modules/food/routes/food.routes";
 import { healthRoutes } from "./modules/health/routes/health.routes";
 import { insightRoutes } from "./modules/insights/routes/insight.routes";
 import { inventoryRoutes } from "./modules/inventory/routes/inventory.routes";
@@ -51,7 +52,7 @@ export function createApp(): Express {
   app.use(env.apiPrefix, publicAuthRoutes);
   app.use(env.apiPrefix, publicInvitationRoutes);
   app.use(env.apiPrefix, authMiddleware); // the ONE place auth is applied (Backend Guide §14.1)
-  [accountRoutes, memberRoutes, dashboardRoutes, catalogueRoutes, marketRoutes, mealRoutes, listRoutes, inventoryRoutes, tripRoutes, priceRoutes, insightRoutes, notificationRoutes, sampleRoutes, aiRoutes].forEach((routes) =>
+  [accountRoutes, memberRoutes, dashboardRoutes, catalogueRoutes, marketRoutes, mealRoutes, foodRoutes, listRoutes, inventoryRoutes, tripRoutes, priceRoutes, insightRoutes, notificationRoutes, sampleRoutes, aiRoutes].forEach((routes) =>
     app.use(env.apiPrefix, routes),
   );
 

@@ -7,6 +7,8 @@ import type { NotificationType, Repeat } from "../types/notification.types"
 export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "info"
 export const STOCK_LABELS: Record<StockStatus, string> = { in_stock: "In stock", running_low: "Running low", finished: "Finished" }
 export const STOCK_TONES: Record<StockStatus, Tone> = { in_stock: "success", running_low: "warning", finished: "danger" }
+/** Cooked food has the same three states as stock, in words that suit a pot. */
+export const FOOD_LABELS: Record<StockStatus, string> = { in_stock: "Some left", running_low: "Almost finished", finished: "Finished" }
 export const RATING_LABELS: Record<Rating, string> = { good: "Good", okay: "Okay", bad: "Bad" }
 export const PRIORITY_LABELS: Record<Priority, string> = { high: "Must buy", normal: "Normal", low: "If there's money left" }
 export const SOURCE_LABELS: Record<ListSource, string> = { manual: "Added by you", meal: "From a meal", inventory: "From household stock", suggestion: "Suggested", history: "Bought before" }
@@ -26,6 +28,8 @@ export const NOTIFICATION_LABELS: Record<NotificationType, { label: string; hint
   "inventory.running_low": { label: "Running low", hint: "Stock drops to its minimum, or you mark it almost finished." },
   "inventory.finished": { label: "Finished", hint: "Something runs out." },
   "inventory.not_replenished": { label: "Still not replaced", hint: "A finished item hasn't been bought after a few days." },
+  "food.running_low": { label: "Cooked food almost finished", hint: "One portion is left, or someone marks it almost finished." },
+  "food.finished": { label: "Cooked food finished", hint: "The pot is empty, so you can plan the next meal." },
   "list.stale_items": { label: "Waiting on a list", hint: "Items have sat on a shopping list for too long." },
   "reminder.due": { label: "Shopping reminders", hint: "Reminders you set yourself." },
 }

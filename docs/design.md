@@ -16,7 +16,8 @@
 3. **Finish:** choose the market and date. A trip is saved, and unbought items can move to a new list.
 4. **Bring home:** confirm what arrived. Items kept in another unit ask how much that was.
 5. **Review the day:** everything bought that day, across all its trips, with what was spent and how prices compare with last time. Each item can be rated good, okay or bad, with a note.
-6. **Run low:** stock reaching its minimum, or being marked almost finished, raises one alert and one suggestion.
+6. **Cook:** record the pot and its portions, and check what to take out of household stock. Anyone at home marks portions eaten, almost finished or finished, and one alert says when it's gone and how long it lasted.
+7. **Run low:** stock reaching its minimum, or being marked almost finished, raises one alert and one suggestion.
 
 ## Architecture
 
@@ -39,7 +40,7 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | --- | --- |
 | Accounts | `users`, `households`, `household_members`, `household_invitations`, `user_sessions`, `auth_codes` |
 | Catalogue | `items`, `item_categories`, `markets` |
-| Meals | `meals`, `meal_ingredients` |
+| Meals | `meals`, `meal_ingredients`, `cooked_foods` |
 | Shopping | `shopping_lists`, `shopping_list_items`, `shopping_trips`, `shopping_trip_items`, `shopping_trip_corrections`, `shopping_trip_item_photos`, `shopping_trip_item_reviews`, `shopping_trip_services`, `shopping_trip_service_items` |
 | Prices | `price_history` |
 | Stock | `household_inventories`, `inventory_transactions` |
@@ -52,10 +53,11 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | --- | --- |
 | Owner | Everything, including inviting and removing people, changing roles and household settings |
 | Manager | Lists, stock, meals, trips, markets, prices, categories and reports |
-| Helper | See lists, stock and meals, add to a list, tick and price items while shopping, mark stock as low or finished |
+| Helper | See lists, stock and meals, add to a list, tick and price items while shopping, mark stock as low or finished, record cooked food and what's left of it |
 
 - `server/src/config/permissions.ts` holds what each role may do, and every route names the permission it needs. The app gets the same list and hides the rest.
 - A helper is never sent trips, price history, reports, the day's review or the spending part of the dashboard. They do see the last price, last rating and running total on a list, because they shop with it.
+- Taking ingredients out of stock while recording a pot, and removing a pot, need an owner or manager.
 - **Invitations** are sent by email and last 7 days. The owner also gets the link to share by hand. Only the invited address can accept, and only a hash of the link is stored.
 - **A person can be in several households** and sees one at a time. They can add up to 10 of their own, for a home they look after elsewhere, or be invited to someone else's. With more than one, the open household is named at the top of every page, and that is where they switch. Joining keeps their own. If they are removed from their only one, they get a new empty household.
 - A household always keeps at least one owner. Changes to members lock the household, so two at once can't leave it without one.
@@ -91,6 +93,10 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | Finished twice | One alert per time it runs out |
 | Something forgotten or recorded by mistake | It can be added, swapped or taken off from the trip or while confirming what reached home, and the trip's log says so |
 | Paid to have items ground or cut at the market | One price for one or several items, with an optional description, such as how it splits. It counts in spending and reports, never in item prices or stock |
+| An ingredient kept in bottles, but the recipe says ml | It starts unticked, and the person says how much they used |
+| More used than was recorded at home | That item becomes finished, never below zero |
+| Food marked finished by mistake | "Some is still left" brings it back |
+| A pot removed | Its ingredients aren't put back in stock, and the screen says so |
 | Two trips on one day | The review shows both. Prices are compared with an earlier day, never with the other trip |
 | An item rated, then taken off the trip | Its rating stops showing on lists, and comes back if the item does |
 | A photo lost to weak signal | The trip or item is saved anyway, and the screen says to add the photo again |

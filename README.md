@@ -1,6 +1,6 @@
 # HomeStock
 
-Know what's at home, plan what to buy, and see what you paid last time. HomeStock covers a household's meals, shopping lists, stock, markets and prices, and works as an installable phone app.
+Know what's at home, plan what to buy, and see what you paid last time. HomeStock covers a household's meals, cooked food, shopping lists, stock, markets and prices, and works as an installable phone app.
 
 | Part | Stack | Hosted on |
 | --- | --- | --- |

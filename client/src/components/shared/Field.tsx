@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Eye, EyeOff, Search, X } from "lucide-react"
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
 import { cn } from "../../utils/cn"
+import { DateInput } from "./DateInput"
 
 interface ShellProps {
   label: string
@@ -37,7 +38,9 @@ export function FieldShell({ label, hint, error, hideLabel, className, children 
 
 type Control<T extends "input" | "select" | "textarea"> = Omit<ComponentProps<T>, "className" | "id"> & ShellProps & { "data-cy"?: string }
 
-export function Input({ label, hint, error, hideLabel, className, prefix, ...rest }: Omit<Control<"input">, "prefix"> & { prefix?: string }) {
+/** `clearable` lets a date be emptied from its calendar. */
+export function Input({ label, hint, error, hideLabel, className, prefix, clearable, ...rest }: Omit<Control<"input">, "prefix"> & { prefix?: string; clearable?: boolean }) {
+  const isDate = rest.type === "date" || rest.type === "datetime-local"
   return (
     <FieldShell {...{ label, hint, error, hideLabel, className }}>
       {(field) =>
@@ -48,6 +51,8 @@ export function Input({ label, hint, error, hideLabel, className, prefix, ...res
             </span>
             <input className="control h-11" style={{ paddingLeft: `${1.25 + prefix.length * 0.6}rem` }} {...field} {...rest} />
           </div>
+        ) : isDate ? (
+          <DateInput clearable={clearable} {...field} {...rest} />
         ) : (
           <input className="control h-11" {...field} {...rest} />
         )

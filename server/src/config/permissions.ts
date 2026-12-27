@@ -22,6 +22,10 @@ export const PERMISSIONS = {
   "market.manage": RUNS,
   "meal.read": EVERYONE,
   "meal.manage": RUNS,
+  "food.read": EVERYONE,
+  /** Say what was cooked, what was eaten and when it finished. */
+  "food.record": EVERYONE,
+  "food.manage": RUNS,
   "list.read": EVERYONE,
   /** Put things on a list and tick them off while shopping. */
   "list.contribute": EVERYONE,

@@ -179,6 +179,18 @@ export class InventoryService {
     await this.change(who, row, { quantity: round3(row.quantity + amount), flaggedLow: false }, entry, tx);
   }
 
+  /** Takes what a meal used out of stock. Using more than there is empties it. Always in the same order, so two cooks at once can't block each other. */
+  async useUp(who: Who, uses: { itemId: string; quantity: number; unit: Unit }[], note: string, tx: Tx): Promise<void> {
+    const ordered = [...uses].sort((a, b) => a.itemId.localeCompare(b.itemId));
+    const items = ordered.length ? await this.catalogue.resolve(who, ordered, tx) : [];
+    for (const [i, { itemId, quantity, unit }] of ordered.entries()) {
+      const row = await this.inventory.lock({ itemId }, who.householdId, tx);
+      if (!row) throw AppError.conflict(`${items[i].name} is no longer in your household stock`);
+      const amount = this.inStockUnit(quantity, unit, row, items[i].name);
+      await this.change(who, row, { quantity: Math.max(0, round3(row.quantity - amount)) }, { kind: "use", note }, tx);
+    }
+  }
+
   private inStockUnit(quantity: number, unit: Unit, row: InventoryRecord, name = "This item"): number {
     const amount = convert(quantity, unit, row.unit);
     if (amount === null) throw AppError.unprocessable(`${name} is kept in ${row.unit} at home. Enter how much that is in ${row.unit}.`, [{ field: "quantity", message: `Enter the amount in ${row.unit}` }]);

@@ -1,6 +1,7 @@
 import { can } from "../../../config/permissions";
 import type { Actor } from "../../../shared/http/actor";
 import { todayIn } from "../../../shared/utils/dates";
+import { FoodService } from "../../food/services/food.service";
 import { ReportRepository } from "../../insights/repositories/report.repository";
 import { InventoryService } from "../../inventory/services/inventory.service";
 import { ListService } from "../../lists/services/list.service";
@@ -21,6 +22,7 @@ export class DashboardService {
     private readonly trips = TripService.Instance,
     private readonly prices = PriceService.Instance,
     private readonly reminders = ReminderService.Instance,
+    private readonly food = FoodService.Instance,
     private readonly reports = ReportRepository.Instance,
   ) {}
 
@@ -38,11 +40,12 @@ export class DashboardService {
 
   async overview(actor: Actor) {
     const today = todayIn(actor.timeZone);
-    const [stock, lists, spending, reminders] = await Promise.all([
+    const [stock, lists, spending, reminders, food] = await Promise.all([
       this.inventory.summary(actor),
       this.lists.list(actor, { status: "active", page: 1, limit: 20 }),
       this.spending(actor, today),
       this.reminders.list(actor, { status: "pending", page: 1, limit: 3 }),
+      this.food.list(actor, { view: "left", page: 1, limit: 4 }),
     ]);
     return {
       stock,
@@ -50,6 +53,7 @@ export class DashboardService {
       currentList: lists.data[0] ?? null,
       spending,
       reminders: reminders.data,
+      cookedFood: food.data,
     };
   }
 }

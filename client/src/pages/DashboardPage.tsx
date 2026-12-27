@@ -1,7 +1,8 @@
-import { BellPlus, Sparkles, Tag, ThumbsUp } from "lucide-react"
+import { BellPlus, CookingPot, Sparkles, Tag, ThumbsUp } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ColumnChart } from "../components/charts/ColumnChart"
+import { FoodRow } from "../components/food/FoodRow"
 import { CurrentList } from "../components/insights/CurrentList"
 import { PriceChangeList } from "../components/insights/PriceChangeList"
 import { QuickActions } from "../components/insights/QuickActions"
@@ -18,6 +19,7 @@ import { TripRow } from "../components/trips/TripRow"
 import { useAuth } from "../contexts/AuthContext"
 import { useCan } from "../hooks/useCan"
 import { useDashboard, useSuggestions } from "../hooks/useInsights"
+import type { CookedFood } from "../types/food.types"
 import type { Spending as SpendingData } from "../types/insight.types"
 import type { Reminder } from "../types/notification.types"
 import type { TripListItem } from "../types/trip.types"
@@ -113,6 +115,30 @@ function Reminders({ items, onAdd }: { items: Reminder[]; onAdd: () => void }) {
   )
 }
 
+function Cooked({ items }: { items: CookedFood[] }) {
+  const cook = (
+    <ButtonLink to="/meals/cooked/new" size="sm" variant="secondary" icon={<CookingPot className="size-4" aria-hidden />} data-cy="dashboard-cook">
+      I cooked something
+    </ButtonLink>
+  )
+  return (
+    <Section title="Cooked food" action={seeAll("/meals/cooked")}>
+      {items.length ? (
+        <>
+          <RowList aria-label="Cooked food">
+            {items.map((f) => (
+              <FoodRow key={f.id} food={f} />
+            ))}
+          </RowList>
+          <div className="mt-3">{cook}</div>
+        </>
+      ) : (
+        <EmptyState compact icon={<CookingPot aria-hidden />} title="Nothing in the pot" message="Record what you cook to see what's left and know when it finishes." action={cook} />
+      )}
+    </Section>
+  )
+}
+
 /** Asks for a review while the shopping is still fresh, and stops once everything is rated. */
 function LastTrip({ trip }: { trip: TripListItem }) {
   const { timeZone } = useAuth()
@@ -153,7 +179,7 @@ export default function DashboardPage() {
   const manages = useCan()("list.manage")
   const spending = data?.spending
   // Setting a household up is for those who run it.
-  const firstUse = Boolean(manages && data && data.stock.total === 0 && !data.currentList && !spending?.lastTrip)
+  const firstUse = Boolean(manages && data && data.stock.total === 0 && !data.currentList && !spending?.lastTrip && !data.cookedFood.length)
 
   return (
     <Page>
@@ -178,6 +204,7 @@ export default function DashboardPage() {
             {!firstUse && (
               <>
                 <div className="min-w-0 space-y-7 lg:col-span-2">
+                  <Cooked items={data.cookedFood} />
                   <Suggested firstUse={firstUse} />
                   {spending && <Spending data={spending} />}
                 </div>

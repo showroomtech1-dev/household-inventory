@@ -7,7 +7,7 @@ import { useFrequentIngredients } from "../../hooks/useInsights"
 import { useMealActions } from "../../hooks/useMeals"
 import type { Meal } from "../../types/meal.types"
 import { type AiMarks, rowKey, rowValue } from "../../utils/aiDraft"
-import { amountField, asText, itemField, nameField, noteField, toNumber, unitField } from "../../utils/formSchemas"
+import { amountField, asText, countField, itemField, nameField, noteField, toNumber, unitField } from "../../utils/formSchemas"
 import { AmountHelp } from "../ai/AmountHelp"
 import { AiFieldMark } from "../ai/AiFieldMark"
 import { MealAssistant } from "../ai/MealAssistant"
@@ -19,16 +19,10 @@ import { UnitSelect } from "../shared/Pickers"
 import { UnsavedChangesGuard } from "../shared/UnsavedChangesGuard"
 
 /** Mirrors the backend createMealSchema. */
-const servingsField = z.string().transform((v, ctx) => {
-  const n = Number(v)
-  if (Number.isInteger(n) && n >= 1 && n <= 200) return n
-  ctx.addIssue({ code: z.ZodIssueCode.custom, message: "A whole number from 1 to 200" })
-  return z.NEVER
-})
 const schema = z.object({
   name: nameField(2, 120),
   description: noteField(1000),
-  servings: servingsField,
+  servings: countField(1, 200),
   isFavourite: z.boolean(),
   ingredients: z
     .array(z.object({ item: itemField, quantity: amountField, unit: unitField, note: noteField(200) }))

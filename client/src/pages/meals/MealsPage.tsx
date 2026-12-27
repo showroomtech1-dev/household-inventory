@@ -1,4 +1,4 @@
-import { BookOpen, Heart, Plus, UtensilsCrossed } from "lucide-react"
+import { BookOpen, CookingPot, Heart, Plus, UtensilsCrossed } from "lucide-react"
 import { useCallback, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { MealCard } from "../../components/meals/MealCard"
@@ -64,12 +64,13 @@ export default function MealsPage() {
         title="Meals"
         description={canPlan ? "Tick the meals you're planning, and what you need to buy is worked out from what's at home." : "What goes into each meal."}
         actions={
-          canEdit && (
-            <>
-              {starters}
-              {add}
-            </>
-          )
+          <>
+            <ButtonLink to="/meals/cooked" variant="secondary" icon={<CookingPot className="size-4.5" aria-hidden />} data-cy="open-cooked">
+              Cooked food
+            </ButtonLink>
+            {canEdit && starters}
+            {canEdit && add}
+          </>
         }
       />
       <Toolbar>

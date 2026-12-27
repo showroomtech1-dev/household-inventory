@@ -10,13 +10,15 @@ interface QueryOptions {
   enabled?: boolean
   staleTime?: number
   refetchInterval?: number
+  /** Off where new numbers must not replace what someone is reading. */
+  refetchOnFocus?: boolean
   /** Show the last result while new filters load. */
   keepPrevious?: boolean
 }
 
 export function useApiQuery<T>(key: QueryKey, fn: () => Promise<ApiResponse<T>>, options: QueryOptions = {}) {
-  const { keepPrevious, ...rest } = options
-  const query = useQuery({ queryKey: key, queryFn: async () => unwrap(await fn()), staleTime: STALE, placeholderData: keepPrevious ? keepPreviousData : undefined, ...rest })
+  const { keepPrevious, refetchOnFocus, ...rest } = options
+  const query = useQuery({ queryKey: key, queryFn: async () => unwrap(await fn()), staleTime: STALE, placeholderData: keepPrevious ? keepPreviousData : undefined, refetchOnWindowFocus: refetchOnFocus, ...rest })
   const { refetch } = query
   return {
     data: (query.data ?? null) as T | null,
@@ -28,7 +30,7 @@ export function useApiQuery<T>(key: QueryKey, fn: () => Promise<ApiResponse<T>>,
 }
 
 /** Offset pagination. Goes back to page 1 whenever the key changes, and remembers the total that only page 1 carries. */
-export function usePaginatedQuery<T>(key: QueryKey, fn: (page: number) => Promise<ApiResponse<T[]>>, options: Omit<QueryOptions, "keepPrevious"> = {}) {
+export function usePaginatedQuery<T>(key: QueryKey, fn: (page: number) => Promise<ApiResponse<T[]>>, options: Omit<QueryOptions, "keepPrevious" | "refetchOnFocus"> = {}) {
   const hash = JSON.stringify(key)
   const [position, setPosition] = useState({ hash, page: 1 })
   const page = position.hash === hash ? position.page : 1

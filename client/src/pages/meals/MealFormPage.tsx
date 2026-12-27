@@ -1,4 +1,4 @@
-import { ShoppingBasket, Trash2 } from "lucide-react"
+import { CookingPot, ShoppingBasket, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { MealDetails } from "../../components/meals/MealDetails"
@@ -33,15 +33,21 @@ export default function MealFormPage() {
         title={meal ? meal.name : "New meal"}
         description={meal && meal.timesPlanned > 0 ? `Planned ${meal.timesPlanned} ${meal.timesPlanned === 1 ? "time" : "times"}` : undefined}
         actions={
-          meal &&
-          canEdit && (
+          meal && (
             <>
-              <ButtonLink to={`/meals/plan?meals=${meal.id}`} variant="accent" icon={<ShoppingBasket className="size-4.5" aria-hidden />} data-cy="meal-shop">
-                Shop for this
+              <ButtonLink to={`/meals/cooked/new?meal=${meal.id}`} variant="secondary" icon={<CookingPot className="size-4.5" aria-hidden />} data-cy="meal-cooked">
+                I cooked this
               </ButtonLink>
-              <Button variant="ghost" onClick={() => setDeleting(true)} icon={<Trash2 className="size-4.5" aria-hidden />} data-cy="meal-delete">
-                Delete
-              </Button>
+              {canEdit && (
+                <>
+                  <ButtonLink to={`/meals/plan?meals=${meal.id}`} variant="accent" icon={<ShoppingBasket className="size-4.5" aria-hidden />} data-cy="meal-shop">
+                    Shop for this
+                  </ButtonLink>
+                  <Button variant="ghost" onClick={() => setDeleting(true)} icon={<Trash2 className="size-4.5" aria-hidden />} data-cy="meal-delete">
+                    Delete
+                  </Button>
+                </>
+              )}
             </>
           )
         }
