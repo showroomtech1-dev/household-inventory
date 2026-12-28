@@ -15,4 +15,7 @@ export const mealRoutes = Router()
   .get("/meals/:id", authorise("meal.read"), validate(s.mealIdSchema), C.detail)
   .put("/meals/:id", authorise("meal.manage"), validate(s.updateMealSchema), C.update)
   .patch("/meals/:id/favourite", authorise("meal.manage"), validate(s.favouriteMealSchema), C.setFavourite)
+  .get("/meals/:id/steps/:stepId/photo", authorise("meal.read"), validate(s.mealStepSchema), C.stepPhoto)
+  .put("/meals/:id/steps/:stepId/photo", authorise("meal.manage"), validate(s.setStepPhotoSchema), C.setStepPhoto)
+  .delete("/meals/:id/steps/:stepId/photo", authorise("meal.manage"), validate(s.mealStepSchema), C.removeStepPhoto)
   .delete("/meals/:id", authorise("meal.manage"), validate(s.mealIdSchema), C.remove);

@@ -1,4 +1,4 @@
-import { CircleSlash2, CookingPot, Hourglass, Pencil, Trash2, Utensils } from "lucide-react"
+import { CircleSlash2, CookingPot, Hourglass, ListOrdered, Pencil, Trash2, Utensils } from "lucide-react"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../../contexts/AuthContext"
@@ -44,6 +44,7 @@ export function FoodRow({ food }: { food: CookedFood }) {
   const menu = [
     food.status === "in_stock" && { label: "Almost finished", icon: <Hourglass aria-hidden />, onSelect: () => flag.run({ food, status: "running_low" }), "data-cy": "food-low" },
     finished && { label: "Some is still left", icon: <Utensils aria-hidden />, onSelect: () => void navigate(editPath), "data-cy": "food-correct" },
+    food.mealId !== null && { label: "How to make it", icon: <ListOrdered aria-hidden />, onSelect: () => void navigate(`/meals/${food.mealId}/steps`), "data-cy": "food-steps" },
     can("food.manage") && { label: "Remove", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => setRemoving(true), "data-cy": "food-remove" },
   ]
   return (

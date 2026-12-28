@@ -1,4 +1,4 @@
-import { CookingPot, ShoppingBasket, Trash2 } from "lucide-react"
+import { CookingPot, ListOrdered, ShoppingBasket, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { MealDetails } from "../../components/meals/MealDetails"
@@ -35,6 +35,11 @@ export default function MealFormPage() {
         actions={
           meal && (
             <>
+              {(meal.steps.length > 0 || !canEdit) && (
+                <ButtonLink to={`/meals/${meal.id}/steps`} variant="secondary" icon={<ListOrdered className="size-4.5" aria-hidden />} data-cy="meal-steps">
+                  How to make it
+                </ButtonLink>
+              )}
               <ButtonLink to={`/meals/cooked/new?meal=${meal.id}`} variant="secondary" icon={<CookingPot className="size-4.5" aria-hidden />} data-cy="meal-cooked">
                 I cooked this
               </ButtonLink>

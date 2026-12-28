@@ -12,6 +12,7 @@ export interface MealListItem {
   lastPlannedAt: ISODateTime | null
   ingredientCount: number
   ingredientNames: string[]
+  stepCount: number
 }
 export interface MealIngredient {
   id: Id
@@ -22,8 +23,15 @@ export interface MealIngredient {
   unit: Unit
   note: string | null
 }
-export interface Meal extends Omit<MealListItem, "ingredientCount" | "ingredientNames"> {
+export interface MealStep {
+  id: Id
+  text: string
+  minutes: number | null
+  photo: { id: Id; thumbnail: string } | null
+}
+export interface Meal extends Omit<MealListItem, "ingredientCount" | "ingredientNames" | "stepCount"> {
   ingredients: MealIngredient[]
+  steps: MealStep[]
 }
 export interface MealInput {
   name: string
@@ -31,6 +39,8 @@ export interface MealInput {
   servings: number
   isFavourite: boolean
   ingredients: (ItemRef & { quantity: number; unit: Unit; note?: string | null })[]
+  /** A step that is already saved sends its id, which keeps its photo. */
+  steps: { id?: Id; text: string; minutes: number | null }[]
 }
 export interface MealTemplate {
   key: string

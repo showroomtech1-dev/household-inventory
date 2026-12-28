@@ -36,3 +36,5 @@ export const NOTIFICATION_LABELS: Record<NotificationType, { label: string; hint
 
 export const options = <K extends string>(labels: Record<K, string>): { value: K; label: string }[] => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }))
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString("en")} ${n === 1 ? one : many}`
+/** 95 reads as "1 hr 35 min". */
+export const duration = (minutes: number): string => [minutes >= 60 && `${Math.floor(minutes / 60)} hr`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(" ")

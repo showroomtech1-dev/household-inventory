@@ -44,14 +44,14 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-/** A picture kept with a trip item: base64 JPEGs, one to look at and one small enough to load with the list. */
-export interface ItemPhoto {
+/** A picture kept with a trip item or a cooking step: base64 JPEGs, one to look at and one small enough to load with the list. */
+export interface Picture {
   data: string
   thumbnail: string
 }
 export const jpegSource = (base64: string): string => `data:image/jpeg;base64,${base64}`
 
-export async function readItemPhoto(file: File): Promise<ItemPhoto> {
+export async function readPicture(file: File): Promise<Picture> {
   const bitmap = await open(file)
   try {
     const [full, small] = [await toJpeg(bitmap, 1000, 0.75), await toJpeg(bitmap, 160, 0.7)]

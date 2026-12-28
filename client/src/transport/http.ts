@@ -78,5 +78,8 @@ export function unwrap<T>(res: ApiResponse<T>): T {
   return res.data as T
 }
 
+/** A photo is bigger than anything else sent, and market signal is slow. */
+export const PHOTO_WAIT = { timeout: 60_000 }
+
 /** For creates that must not run twice when a request is retried. */
 export const idempotent = (key: string = crypto.randomUUID()): AxiosRequestConfig => ({ headers: { "Idempotency-Key": key } })

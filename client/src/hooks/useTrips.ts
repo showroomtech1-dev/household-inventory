@@ -3,7 +3,7 @@ import { TripEndpoints, type TripFilters } from "../endpoints/trip.endpoints"
 import { unwrap } from "../transport/http"
 import type { AddTripItemInput, CorrectTripItemInput, CreateTripInput, DayReview, ItemReview, StockTripInput, TripItem, TripServiceInput, UpdateTripInput } from "../types/trip.types"
 import { plural } from "../utils/labels"
-import type { ItemPhoto } from "../utils/photo"
+import type { Picture } from "../utils/photo"
 import type { ApiResponse } from "../types/api.types"
 import { AFFECTS } from "./queryKeys"
 import { useApiMutation, useApiQuery, usePaginatedQuery } from "./useApi"
@@ -24,7 +24,7 @@ export function useReviewItem(date: string) {
 export const useTripItemPhoto = (tripId: string, item: TripItem, open: boolean) => useApiQuery(["trip-photo", item.photo?.id], () => TripEndpoints.fetchPhoto(tripId, item.id), { enabled: open && item.photo !== null, staleTime: Infinity })
 
 /** Photos go one at a time, after what they belong to is saved, so a weak signal can lose a photo but never the trip. Returns how many were lost. */
-async function sendPhotos(tripId: string, photos: { itemId: string; photo: ItemPhoto | null }[]): Promise<number> {
+async function sendPhotos(tripId: string, photos: { itemId: string; photo: Picture | null }[]): Promise<number> {
   let lost = 0
   for (const { itemId, photo } of photos) if (photo) await TripEndpoints.setPhoto(tripId, itemId, photo).catch(() => lost++)
   return lost
@@ -33,7 +33,7 @@ async function sendPhotos(tripId: string, photos: { itemId: string; photo: ItemP
 /** `photos` lines up with `items`. */
 export const useCreateTrip = () =>
   useApiMutation(
-    async ({ photos, ...input }: CreateTripInput & { photos: (ItemPhoto | null)[] }) => {
+    async ({ photos, ...input }: CreateTripInput & { photos: (Picture | null)[] }) => {
       const res = await TripEndpoints.create(input)
       const { id, itemIds } = unwrap(res)
       return {
@@ -55,7 +55,7 @@ export function useTripActions(id: string) {
   return {
     update: useApiMutation((v: UpdateTripInput) => TripEndpoints.update(id, v), { success: "Trip corrected", invalidate }),
     addItem: useApiMutation(
-      async ({ photo, ...input }: AddTripItemInput & { photo: ItemPhoto | null }) => {
+      async ({ photo, ...input }: AddTripItemInput & { photo: Picture | null }) => {
         const res = await TripEndpoints.addItem(id, input)
         return { ...res, data: { photosLost: await sendPhotos(id, [{ itemId: unwrap(res).id, photo }]) } }
       },
@@ -63,7 +63,7 @@ export function useTripActions(id: string) {
     ),
     correctItem: useApiMutation(
       /** The photo goes first: if it fails nothing else has changed, and saving again is safe. Undefined leaves it alone. */
-      async ({ itemId, input, photo }: { itemId: string; input: CorrectTripItemInput; photo?: ItemPhoto | null }) => {
+      async ({ itemId, input, photo }: { itemId: string; input: CorrectTripItemInput; photo?: Picture | null }) => {
         if (photo !== undefined) await TripEndpoints.setPhoto(id, itemId, photo)
         return TripEndpoints.correctItem(id, itemId, input)
       },

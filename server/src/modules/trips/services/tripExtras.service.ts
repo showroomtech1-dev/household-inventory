@@ -2,9 +2,10 @@ import { AppError } from "../../../shared/errors/AppError";
 import type { Actor } from "../../../shared/http/actor";
 import { runInTransaction, type Tx } from "../../../shared/repositories/transaction";
 import { diff } from "../domain/corrections";
+import type { PhotoInput } from "../../../shared/utils/zod";
 import type { TripItemRecord, TripServiceDTO } from "../dto/trip.dto";
 import { TripCorrectionRepository, TripItemRepository, TripPhotoRepository, TripRepository, TripServiceRepository } from "../repositories/trip.repository";
-import type { ServiceInput, SetPhotoInput } from "../validators/trip.schema";
+import type { ServiceInput } from "../validators/trip.schema";
 
 const MAX_SERVICES = 50;
 /** How a service reads in the trip's log. */
@@ -36,7 +37,7 @@ export class TripExtrasService {
     return data.toString("base64");
   }
 
-  async setPhoto(actor: Actor, tripId: string, itemId: string, photo: SetPhotoInput | null): Promise<void> {
+  async setPhoto(actor: Actor, tripId: string, itemId: string, photo: PhotoInput | null): Promise<void> {
     await runInTransaction(async (tx) => {
       await this.lock(actor, tripId, tx);
       if (!(await this.items.allFor(tripId, tx, [itemId])).length) throw AppError.notFound("That item isn't part of this trip");

@@ -25,7 +25,7 @@ const STORED = [
   },
   { what: "Your household", detail: "Its name and currency, who belongs to it and each person's role." },
   { what: "What you record", detail: "Items and stock, meals, cooked food, shopping lists, markets, trips, prices, corrections and any notes you write. Many records also note who added them and when." },
-  { what: "Photos of items", detail: "Only the ones you attach to something you bought. They're made smaller on your device first, which also removes the location a phone can hide inside a photo." },
+  { what: "Photos you add", detail: "Only the ones you attach to something you bought or to a cooking step. They're made smaller on your device first, which also removes the location a phone can hide inside a photo." },
   { what: "Reminders and alerts", detail: "The reminders you set, the alerts we raised, your choices about them, and whether each email was sent." },
   { what: "Invitations", detail: "The email address you invite and the role you picked." },
 ]
@@ -167,7 +167,9 @@ export default function PrivacyPage() {
               </div>
             ))}
           </dl>
-          <p className="text-fg-muted">When you remove a list, meal, cooked food, market, reminder or stock item in the app, it disappears from view, but a hidden copy stays in the database. A photo you remove from an item is deleted.</p>
+          <p className="text-fg-muted">
+            When you remove a list, meal, cooked food, market, reminder or stock item in the app, it disappears from view, but a hidden copy stays in the database. A photo you remove from an item or a cooking step is deleted.
+          </p>
         </Part>
 
         <Part title="Seeing, correcting or deleting your information">

@@ -5,13 +5,13 @@ import { z } from "zod"
 import { useTripActions } from "../../hooks/useTrips"
 import { amountField, itemField, noteField, optionalMoneyField, unitField } from "../../utils/formSchemas"
 import { currencySymbol } from "../../utils/money"
-import type { ItemPhoto } from "../../utils/photo"
+import type { Picture } from "../../utils/photo"
 import { Button } from "../shared/Button"
 import { Input } from "../shared/Field"
 import { ItemPicker } from "../shared/ItemPicker"
 import { Modal } from "../shared/Modal"
 import { UnitSelect } from "../shared/Pickers"
-import { ItemPhotoField } from "./ItemPhotoField"
+import { PhotoField } from "../shared/PhotoField"
 
 /** Mirrors the backend addTripItemSchema. */
 const schema = z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField })
@@ -31,7 +31,7 @@ export function AddTripItemDialog({ open, onClose, ...rest }: Props) {
 }
 function Fields({ tripId, currency, onClose }: Omit<Props, "open">) {
   const { addItem } = useTripActions(tripId)
-  const [photo, setPhoto] = useState<ItemPhoto | null>(null)
+  const [photo, setPhoto] = useState<Picture | null>(null)
   const [preparing, setPreparing] = useState(false)
   const { register, control, handleSubmit, formState, setValue } = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
@@ -72,7 +72,7 @@ function Fields({ tripId, currency, onClose }: Omit<Props, "open">) {
         error={errors.totalPrice?.message}
         data-cy="add-trip-item-price"
       />
-      <ItemPhotoField value={photo} onChange={setPhoto} onBusy={setPreparing} data-cy="add-trip-item-photo" />
+      <PhotoField value={photo} onChange={setPhoto} onBusy={setPreparing} data-cy="add-trip-item-photo" />
       <Button type="submit" className="w-full" loading={addItem.loading} disabled={preparing} data-cy="add-trip-item-save">
         Add item
       </Button>

@@ -8,7 +8,11 @@ export const useCookedFood = (view: FoodView) => usePaginatedQuery(["food", "lis
 export const useFood = (id: string) => useApiQuery(["food", "item", id], () => FoodEndpoints.fetchById(id), { enabled: Boolean(id), staleTime: 0, refetchOnFocus: false })
 export const useRecipe = (mealId: string, portions: number | undefined, enabled = true) =>
   useApiQuery(["food", "recipe", mealId, portions], () => FoodEndpoints.recipe(mealId, portions), { enabled: enabled && Boolean(mealId), staleTime: 0, refetchOnFocus: false })
-export const useCook = () => useApiMutation((v: CookInput) => FoodEndpoints.cook(v), { success: "Saved", invalidate: [...AFFECTS.food, ...AFFECTS.stock] })
+export const useCook = () =>
+  useApiMutation((v: CookInput) => FoodEndpoints.cook(v), {
+    success: (_, v) => (v.mealId ? { message: "Saved", action: { label: "How it's made", to: `/meals/${v.mealId}/steps` } } : "Saved"),
+    invalidate: [...AFFECTS.food, ...AFFECTS.stock],
+  })
 export const useEditFood = () => useApiMutation((v: { id: string; input: EditFoodInput }) => FoodEndpoints.update(v.id, v.input), { success: "Saved", invalidate: [...AFFECTS.food, ...AFFECTS.stock] })
 
 export function useFoodActions() {

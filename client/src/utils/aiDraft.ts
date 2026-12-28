@@ -1,6 +1,6 @@
 import type { MealDraft, ReceiptDraft } from "../types/ai.types"
 import { asText, type ItemValue } from "./formSchemas"
-import type { ItemPhoto } from "./photo"
+import type { Picture } from "./photo"
 import type { Unit } from "./units"
 
 /** What the AI put in each field. A mark shows only while the field still holds that value, so editing or confirming it clears it. */
@@ -60,7 +60,7 @@ export function mergeMeal<V extends MealValues>(typed: V, draft: MealDraft, earl
 interface TripValues {
   marketId: string
   shoppedOn: string
-  items: (Row & { description: string; totalPrice: string; photo: ItemPhoto | null })[]
+  items: (Row & { description: string; totalPrice: string; photo: Picture | null })[]
 }
 /** A receipt lists each purchase, so its lines are added after the typed ones and the same item may appear twice. */
 export function mergeReceipt<V extends TripValues>(typed: V, draft: ReceiptDraft): { values: V; marks: AiMarks } {

@@ -44,3 +44,13 @@ export const money = z.coerce
 export const itemRef = { itemId: uuid.optional(), name: trimmed(1, 120).optional(), categoryId: uuid.nullish() };
 export const hasItemRef = (v: { itemId?: string; name?: string }) => Boolean(v.itemId || v.name);
 export const ITEM_REF_ERROR = { message: "Choose or name an item", path: ["name"] };
+
+/** Base64 of a JPEG, checked by its first bytes. The app shrinks photos first, so both sizes fit the normal 1 MB body. */
+const jpeg = (maxChars: number) =>
+  z
+    .string()
+    .max(maxChars, "That photo is too large")
+    .regex(/^\/9j\/[A-Za-z0-9+/]+={0,2}$/, "Send a JPEG photo")
+    .transform((s) => Buffer.from(s, "base64"));
+export const photo = z.object({ data: jpeg(900_000), thumbnail: jpeg(40_000) });
+export type PhotoInput = z.infer<typeof photo>;

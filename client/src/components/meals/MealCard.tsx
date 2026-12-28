@@ -27,6 +27,7 @@ export const MealCard = memo(({ meal, picked, canPlan, canEdit, onPick, onFavour
           <h2 className="font-display text-lg leading-snug font-semibold break-words group-hover:text-link">{meal.name}</h2>
           <p className="text-sm text-fg-muted">
             Serves {meal.servings}, {plural(meal.ingredientCount, "ingredient")}
+            {meal.stepCount > 0 && `, ${plural(meal.stepCount, "step")}`}
           </p>
         </Link>
         {canEdit && (

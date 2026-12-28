@@ -22,13 +22,14 @@ export const amountField = z.string().transform((v, ctx) => numeric(v, ctx, { mi
 export const stockField = z.string().transform((v, ctx) => numeric(v, ctx, { min: 0, max: MAX_AMOUNT, missing: "Enter an amount" }))
 export const optionalStockField = z.string().transform((v, ctx) => (v.trim() ? numeric(v, ctx, { min: 0, max: MAX_AMOUNT, missing: "" }) : null))
 export const optionalMoneyField = z.string().transform((v, ctx) => (v.trim() ? numeric(v, ctx, { min: 0, max: MAX_MONEY, missing: "" }) : null))
-export const countField = (min: number, max: number) =>
-  z.string().transform((v, ctx) => {
-    const n = toNumber(v)
-    if (Number.isInteger(n) && n >= min && n <= max) return n
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: `A whole number from ${min} to ${max}` })
-    return z.NEVER
-  })
+function wholeNumber(value: string, ctx: z.RefinementCtx, min: number, max: number): number {
+  const n = toNumber(value)
+  if (Number.isInteger(n) && n >= min && n <= max) return n
+  ctx.addIssue({ code: z.ZodIssueCode.custom, message: `A whole number from ${min} to ${max}` })
+  return z.NEVER
+}
+export const countField = (min: number, max: number) => z.string().transform((v, ctx) => wholeNumber(v, ctx, min, max))
+export const optionalCountField = (min: number, max: number) => z.string().transform((v, ctx) => (v.trim() ? wholeNumber(v, ctx, min, max) : null))
 export const dayField = z.string().min(1, "Choose a date")
 export const unitField = z.enum(UNITS, { message: "Choose a unit" })
 export const noteField = (max: number) =>

@@ -3,19 +3,22 @@ import { compatible, convert, round3 } from "../../../shared/domain/units";
 import { AppError } from "../../../shared/errors/AppError";
 import type { Actor } from "../../../shared/http/actor";
 import { runInTransaction, type Tx } from "../../../shared/repositories/transaction";
+import type { PhotoInput } from "../../../shared/utils/zod";
 import { CatalogueService } from "../../catalogue/services/catalogue.service";
 import { InventoryRepository } from "../../inventory/repositories/inventory.repository";
 import { ListItemService } from "../../lists/services/listItem.service";
 import { consolidate, type IngredientNeed } from "../domain/planning";
 import { MEAL_TEMPLATES } from "../domain/templates";
-import type { MealDTO, PlannedIngredient, TemplateDTO } from "../dto/meal.dto";
-import { MealRepository } from "../repositories/meal.repository";
+import type { MealDTO, MealRecipeDTO, PlannedIngredient, TemplateDTO } from "../dto/meal.dto";
+import { MealRepository, MealStepPhotoRepository, MealStepRepository } from "../repositories/meal.repository";
 import type { GenerateListInput, ListMealsQuery, MealInput, MealPick } from "../validators/meal.schema";
 
 export class MealService {
   static Instance = new MealService();
   private constructor(
     private readonly meals = MealRepository.Instance,
+    private readonly steps = MealStepRepository.Instance,
+    private readonly photos = MealStepPhotoRepository.Instance,
     private readonly catalogue = CatalogueService.Instance,
     private readonly inventory = InventoryRepository.Instance,
     private readonly listItems = ListItemService.Instance,
@@ -25,10 +28,38 @@ export class MealService {
     return this.meals.list(actor.householdId, query, query);
   }
 
-  async detail(actor: Actor, id: string): Promise<MealDTO> {
+  /** The meal and what goes in it, without how it is made. */
+  async recipe(actor: Actor, id: string): Promise<MealRecipeDTO> {
     const [meal] = await this.meals.findMany([id], actor.householdId);
     if (!meal) throw AppError.notFound("Meal not found");
     return meal;
+  }
+
+  async detail(actor: Actor, id: string): Promise<MealDTO> {
+    const meal = await this.recipe(actor, id);
+    return { ...meal, steps: await this.steps.list(id) };
+  }
+
+  async stepPhoto(actor: Actor, id: string, stepId: string): Promise<string> {
+    const data = await this.photos.full(id, stepId, actor.householdId);
+    if (!data) throw AppError.notFound("This step has no photo");
+    return data.toString("base64");
+  }
+
+  async setStepPhoto(actor: Actor, id: string, stepId: string, photo: PhotoInput | null): Promise<void> {
+    await runInTransaction(async (tx) => {
+      if (!(await this.meals.lock(id, actor.householdId, tx))) throw AppError.notFound("Meal not found");
+      if (!(await this.steps.exists(id, stepId, tx))) throw AppError.notFound("That step was removed");
+      await this.photos.replace(stepId, photo, tx);
+    });
+  }
+
+  private saveSteps(mealId: string, steps: NonNullable<MealInput["steps"]>, tx: Tx): Promise<void> {
+    return this.steps.replace(
+      mealId,
+      steps.map(({ id, text, minutes = null }) => ({ id, text, minutes })),
+      tx,
+    );
   }
 
   private async assertNameFree(actor: Actor, name: string, exceptId?: string): Promise<string> {
@@ -59,9 +90,10 @@ export class MealService {
   }
 
   private async insert(actor: Actor, input: MealInput, normalizedName: string, tx: Tx): Promise<string> {
-    const { ingredients, ...fields } = input;
+    const { ingredients, steps = [], ...fields } = input;
     const id = await this.meals.createMeal({ ...fields, normalizedName, householdId: actor.householdId, createdBy: actor.id }, tx);
     await this.saveIngredients(actor, id, ingredients, tx);
+    await this.saveSteps(id, steps, tx);
     return id;
   }
 
@@ -72,23 +104,25 @@ export class MealService {
   }
 
   async update(actor: Actor, id: string, input: MealInput): Promise<MealDTO> {
-    await this.detail(actor, id);
-    const { ingredients, ...fields } = input;
+    await this.recipe(actor, id);
+    const { ingredients, steps, ...fields } = input;
     const normalizedName = await this.assertNameFree(actor, input.name, id);
     await runInTransaction(async (tx) => {
+      // This also holds the meal, so two people saving at once can't mix their steps.
       await this.meals.updateMeal(id, { ...fields, normalizedName }, tx);
       await this.saveIngredients(actor, id, ingredients, tx);
+      if (steps) await this.saveSteps(id, steps, tx);
     });
     return this.detail(actor, id);
   }
 
   async setFavourite(actor: Actor, id: string, isFavourite: boolean): Promise<void> {
-    await this.detail(actor, id);
+    await this.recipe(actor, id);
     await this.meals.updateMeal(id, { isFavourite });
   }
 
   async remove(actor: Actor, id: string): Promise<void> {
-    await this.detail(actor, id);
+    await this.recipe(actor, id);
     await this.meals.softDelete(id);
   }
 

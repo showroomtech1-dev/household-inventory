@@ -11,6 +11,7 @@ export interface MealListDTO {
   lastPlannedAt: Date | null;
   ingredientCount: number;
   ingredientNames: string[];
+  stepCount: number;
 }
 export interface MealIngredientDTO {
   id: string;
@@ -21,8 +22,19 @@ export interface MealIngredientDTO {
   unit: Unit;
   note: string | null;
 }
-export interface MealDTO extends Omit<MealListDTO, "ingredientCount" | "ingredientNames"> {
+export interface MealStepDTO {
+  id: string;
+  text: string;
+  minutes: number | null;
+  /** The full picture is fetched when it is opened. */
+  photo: { id: string; thumbnail: string } | null;
+}
+/** What shopping and cooking need. */
+export interface MealRecipeDTO extends Omit<MealListDTO, "ingredientCount" | "ingredientNames" | "stepCount"> {
   ingredients: MealIngredientDTO[];
+}
+export interface MealDTO extends MealRecipeDTO {
+  steps: MealStepDTO[];
 }
 
 /** covered: enough at home · partial: some at home · missing: none · check: some at home, but in a unit we can't compare */

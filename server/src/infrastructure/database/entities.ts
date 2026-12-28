@@ -21,6 +21,7 @@ import { ShoppingListItem } from "../../modules/lists/entities/shoppingListItem.
 import { Market } from "../../modules/markets/entities/market.entity";
 import { Meal } from "../../modules/meals/entities/meal.entity";
 import { MealIngredient } from "../../modules/meals/entities/mealIngredient.entity";
+import { MealStep, MealStepPhoto } from "../../modules/meals/entities/mealStep.entity";
 import { EmailDelivery } from "../../modules/notifications/entities/emailDelivery.entity";
 import { Notification } from "../../modules/notifications/entities/notification.entity";
 import { NotificationPreference } from "../../modules/notifications/entities/notificationPreference.entity";
@@ -47,6 +48,8 @@ export const entities = [
   Market,
   Meal,
   MealIngredient,
+  MealStep,
+  MealStepPhoto,
   CookedFood,
   CookedFoodIngredient,
   ShoppingList,

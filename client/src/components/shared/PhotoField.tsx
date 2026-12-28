@@ -1,23 +1,23 @@
 import { Camera } from "lucide-react"
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react"
 import { errorMessage } from "../../utils/errors"
-import { jpegSource, readItemPhoto, type ItemPhoto } from "../../utils/photo"
-import { FormError } from "../shared/Alert"
-import { Button } from "../shared/Button"
+import { jpegSource, readPicture, type Picture } from "../../utils/photo"
+import { FormError } from "./Alert"
+import { Button } from "./Button"
 
 interface Props {
   /** Undefined while the saved photo is left alone. Null means no photo. */
-  value: ItemPhoto | null | undefined
-  /** The thumbnail of the photo the item already has. */
+  value: Picture | null | undefined
+  /** The thumbnail of the photo already saved. */
   saved?: string
-  onChange: (photo: ItemPhoto | null) => void
+  onChange: (photo: Picture | null) => void
   /** True while a photo is being shrunk. Hold saving until it is false, or the photo is left behind. */
   onBusy: (busy: boolean) => void
   className?: string
   "data-cy"?: string
 }
-/** Takes or chooses one picture of an item, and shrinks it before it is sent. */
-export function ItemPhotoField({ value, saved, onChange, onBusy, className, ...rest }: Props) {
+/** Takes or chooses one picture, and shrinks it before it is sent. */
+export function PhotoField({ value, saved, onChange, onBusy, className, ...rest }: Props) {
   const labelId = useId()
   const input = useRef<HTMLInputElement>(null)
   const [preparing, setPreparing] = useState(false)
@@ -39,7 +39,7 @@ export function ItemPhotoField({ value, saved, onChange, onBusy, className, ...r
     setPreparing(true)
     onBusy(true)
     try {
-      const photo = await readItemPhoto(file)
+      const photo = await readPicture(file)
       latest.current?.(photo)
     } catch (err) {
       setProblem(errorMessage(err))
@@ -52,14 +52,14 @@ export function ItemPhotoField({ value, saved, onChange, onBusy, className, ...r
       <p id={labelId} className="mb-1.5 text-sm font-medium text-fg">
         Photo (optional)
       </p>
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => void choose(e)} data-cy="item-photo-file" />
+      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => void choose(e)} data-cy="photo-file" />
       <div className="flex flex-wrap items-center gap-2.5">
-        {shown && <img src={jpegSource(shown)} alt="Chosen for this item" className="size-16 rounded-xl border border-line object-cover" />}
-        <Button variant="secondary" size="sm" loading={preparing} onClick={() => input.current?.click()} icon={<Camera className="size-4" aria-hidden />} data-cy="item-photo-choose">
+        {shown && <img src={jpegSource(shown)} alt="What you chose" className="size-16 rounded-xl border border-line object-cover" />}
+        <Button variant="secondary" size="sm" loading={preparing} onClick={() => input.current?.click()} icon={<Camera className="size-4" aria-hidden />} data-cy="photo-choose">
           {shown ? "Change photo" : "Add a photo"}
         </Button>
         {shown && (
-          <Button variant="ghost" size="sm" disabled={preparing} onClick={() => onChange(null)} data-cy="item-photo-remove">
+          <Button variant="ghost" size="sm" disabled={preparing} onClick={() => onChange(null)} data-cy="photo-remove">
             Remove photo
           </Button>
         )}

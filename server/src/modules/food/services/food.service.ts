@@ -40,7 +40,7 @@ export class FoodService {
 
   /** Changes nothing: the person looks at the amounts first. */
   async recipe(actor: Actor, mealId: string, portions?: number): Promise<IngredientDTO[]> {
-    const meal = await this.meals.detail(actor, mealId);
+    const meal = await this.meals.recipe(actor, mealId);
     const rows = await this.stock.stockOf(
       meal.ingredients.map((i) => i.itemId),
       actor.householdId,
@@ -50,7 +50,7 @@ export class FoodService {
 
   async cook(actor: Actor, input: CookInput): Promise<{ id: string }> {
     this.assertStock(actor, input);
-    const name = input.mealId ? (await this.meals.detail(actor, input.mealId)).name : input.name!;
+    const name = input.mealId ? (await this.meals.recipe(actor, input.mealId)).name : input.name!;
     return runInTransaction(async (tx) => {
       const { portions, cookedOn, note = null } = input;
       const { id } = await this.food.add(

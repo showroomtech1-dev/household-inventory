@@ -16,7 +16,7 @@
 3. **Finish:** choose the market and date. A trip is saved, and unbought items can move to a new list.
 4. **Bring home:** confirm what arrived. Items kept in another unit ask how much that was.
 5. **Review the day:** everything bought that day, across all its trips, with what was spent and how prices compare with last time. Each item can be rated good, okay or bad, with a note.
-6. **Cook:** record the pot, its portions and what went into it. Ingredients start from the recipe, and any of them can be changed, taken off or added, then or later from Edit. What is kept at home comes out of household stock. Anyone at home marks portions eaten, almost finished or finished, and one alert says when it's gone and how long it lasted.
+6. **Cook:** follow the meal's steps, written once by an owner or manager with optional times and photos, and tick them off. Then record the pot, its portions and what went into it. Ingredients start from the recipe, and any of them can be changed, taken off or added, then or later from Edit. What is kept at home comes out of household stock. Anyone at home marks portions eaten, almost finished or finished, and one alert says when it's gone and how long it lasted.
 7. **Run low:** stock reaching its minimum, or being marked almost finished, raises one alert and one suggestion.
 
 ## Architecture
@@ -40,7 +40,7 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | --- | --- |
 | Accounts | `users`, `households`, `household_members`, `household_invitations`, `user_sessions`, `auth_codes` |
 | Catalogue | `items`, `item_categories`, `markets` |
-| Meals | `meals`, `meal_ingredients`, `cooked_foods`, `cooked_food_ingredients` |
+| Meals | `meals`, `meal_ingredients`, `meal_steps`, `meal_step_photos`, `cooked_foods`, `cooked_food_ingredients` |
 | Shopping | `shopping_lists`, `shopping_list_items`, `shopping_trips`, `shopping_trip_items`, `shopping_trip_corrections`, `shopping_trip_item_photos`, `shopping_trip_item_reviews`, `shopping_trip_services`, `shopping_trip_service_items` |
 | Prices | `price_history` |
 | Stock | `household_inventories`, `inventory_transactions` |
@@ -98,10 +98,11 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 | More used than was recorded at home | That item becomes finished, never below zero |
 | Food marked finished by mistake | "Some is still left" brings it back |
 | A pot's ingredients corrected later | Only the difference moves in household stock, and never more goes back than that pot took out. Units that don't convert, and things not kept in stock, are left alone |
+| A meal's steps changed or moved | Each keeps its own photo. Someone removing a step while another person edits it only loses its photo |
 | A pot removed | Its ingredients aren't put back in stock, and the screen says so |
 | Two trips on one day | The review shows both. Prices are compared with an earlier day, never with the other trip |
 | An item rated, then taken off the trip | Its rating stops showing on lists, and comes back if the item does |
-| A photo lost to weak signal | The trip or item is saved anyway, and the screen says to add the photo again |
+| A photo lost to weak signal | The trip, item or meal is saved anyway, and the screen says to add the photo again |
 | A trip corrected after stocking | Stock isn't changed silently; the screen says to adjust it |
 | Invited to a household while having one | Both are kept, and the name at the top of the page switches between them |
 | Switched household on another device | The app checks again whenever it comes back into view, since a login has one household open at a time |
@@ -110,7 +111,7 @@ One schema, `household_inventory`, with foreign keys and check constraints. Ever
 
 ## Choices and limits
 
-- Item photos are shrunk on the device to 1000 px JPEGs, which also drops their location, and kept in the database. Only someone who may see trips can open them. One per item.
+- Item and cooking step photos are shrunk on the device to 1000 px JPEGs, which also drops their location, and kept in the database. Only someone who may see trips can open an item's, and anyone in the household can open a step's. One each.
 - No Firebase or live sockets: Google sign-in uses Google's own button, and the unread count refreshes each minute.
 - No automated tests, as requested.
 - The app needs a connection to open. Only Market Mode ticks survive losing it.

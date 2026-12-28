@@ -29,6 +29,20 @@ export class MealController {
     await meals.setFavourite(authUser(req), params.id, body.isFavourite);
     res.json(ApiResponse.ok(body.isFavourite ? "Added to favourites" : "Removed from favourites", null));
   }
+  static async stepPhoto(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.mealStepSchema);
+    res.json(ApiResponse.ok("Photo fetched", { data: await meals.stepPhoto(authUser(req), params.id, params.stepId) }));
+  }
+  static async setStepPhoto(req: Request, res: Response): Promise<void> {
+    const { params, body } = input(req, s.setStepPhotoSchema);
+    await meals.setStepPhoto(authUser(req), params.id, params.stepId, body);
+    res.json(ApiResponse.ok("Photo saved", null));
+  }
+  static async removeStepPhoto(req: Request, res: Response): Promise<void> {
+    const { params } = input(req, s.mealStepSchema);
+    await meals.setStepPhoto(authUser(req), params.id, params.stepId, null);
+    res.json(ApiResponse.ok("Photo removed", null));
+  }
   static async remove(req: Request, res: Response): Promise<void> {
     const { params } = input(req, s.mealIdSchema);
     await meals.remove(authUser(req), params.id);

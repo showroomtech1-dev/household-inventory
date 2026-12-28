@@ -6,14 +6,14 @@ import { useTripActions } from "../../hooks/useTrips"
 import type { TripItem } from "../../types/trip.types"
 import { amountField, asText, itemField, noteField, optionalMoneyField, unitField } from "../../utils/formSchemas"
 import { currencySymbol } from "../../utils/money"
-import type { ItemPhoto } from "../../utils/photo"
+import type { Picture } from "../../utils/photo"
 import { Alert } from "../shared/Alert"
 import { Button } from "../shared/Button"
 import { Checkbox, Input } from "../shared/Field"
 import { ItemPicker } from "../shared/ItemPicker"
 import { Modal } from "../shared/Modal"
 import { UnitSelect } from "../shared/Pickers"
-import { ItemPhotoField } from "./ItemPhotoField"
+import { PhotoField } from "../shared/PhotoField"
 
 /** Mirrors the backend correctTripItemSchema. */
 const schema = z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField, voided: z.boolean(), reason: noteField(300) })
@@ -33,7 +33,7 @@ export function CorrectItemDialog({ item, onClose, ...rest }: Props) {
 }
 function Fields({ tripId, currency, item, onClose, onSaved }: Props & { item: TripItem }) {
   const { correctItem } = useTripActions(tripId)
-  const [photo, setPhoto] = useState<ItemPhoto | null | undefined>(undefined)
+  const [photo, setPhoto] = useState<Picture | null | undefined>(undefined)
   const [preparing, setPreparing] = useState(false)
   const { register, control, handleSubmit, formState } = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
@@ -67,7 +67,7 @@ function Fields({ tripId, currency, item, onClose, onSaved }: Props & { item: Tr
         <UnitSelect {...register("unit")} data-cy="correct-unit" />
       </div>
       <Input label="Total paid" prefix={currencySymbol(currency)} inputMode="decimal" {...register("totalPrice")} error={errors.totalPrice?.message} data-cy="correct-price" />
-      <ItemPhotoField value={photo} saved={item.photo?.thumbnail} onChange={setPhoto} onBusy={setPreparing} data-cy="correct-photo" />
+      <PhotoField value={photo} saved={item.photo?.thumbnail} onChange={setPhoto} onBusy={setPreparing} data-cy="correct-photo" />
       <Checkbox label="This shouldn't be on the trip" hint="It stays visible, crossed out, and stops counting in totals and prices." {...register("voided")} data-cy="correct-void" />
       <Input label="Why? (optional)" placeholder="e.g. typed one zero too many" {...register("reason")} error={errors.reason?.message} data-cy="correct-reason" />
       {item.stockedAt && <Alert>This item is already in your household stock, and correcting the trip won't change that. Adjust the stock separately if you need to.</Alert>}

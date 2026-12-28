@@ -14,7 +14,7 @@ import { Page, PageHeader, Section, StickyActions } from "../../components/share
 import { MarketSelect, UnitSelect } from "../../components/shared/Pickers"
 import { UnsavedChangesGuard } from "../../components/shared/UnsavedChangesGuard"
 import { useAuth } from "../../contexts/AuthContext"
-import { ItemPhotoField } from "../../components/trips/ItemPhotoField"
+import { PhotoField } from "../../components/shared/PhotoField"
 import { useCreateTrip } from "../../hooks/useTrips"
 import type { ReceiptDraft } from "../../types/ai.types"
 import { type AiMarks, mergeReceipt, rowKey, rowValue } from "../../utils/aiDraft"
@@ -22,7 +22,7 @@ import { todayIn } from "../../utils/formatDate"
 import { amountField, asText, itemField, noteField, optionalMoneyField, toNumber, unitField } from "../../utils/formSchemas"
 import { plural } from "../../utils/labels"
 import { currencySymbol, formatMoney } from "../../utils/money"
-import type { ItemPhoto } from "../../utils/photo"
+import type { Picture } from "../../utils/photo"
 import { formatQuantity } from "../../utils/units"
 
 /** Mirrors the backend createTripSchema. */
@@ -31,7 +31,7 @@ const schema = z.object({
   shoppedOn: z.string().min(1, "Choose a date"),
   notes: noteField(1000),
   items: z
-    .array(z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField, photo: z.custom<ItemPhoto | null>() }))
+    .array(z.object({ item: itemField, description: noteField(300), quantity: amountField, unit: unitField, totalPrice: optionalMoneyField, photo: z.custom<Picture | null>() }))
     .min(1, "Add at least one item")
     .max(200),
 })
@@ -154,7 +154,7 @@ export default function RecordTripPage() {
                     <Controller
                       control={control}
                       name={`items.${i}.photo`}
-                      render={({ field }) => <ItemPhotoField value={field.value} onChange={field.onChange} onBusy={(busy) => setPreparing((n) => n + (busy ? 1 : -1))} className="col-span-full md:order-last" data-cy="trip-photo" />}
+                      render={({ field }) => <PhotoField value={field.value} onChange={field.onChange} onBusy={(busy) => setPreparing((n) => n + (busy ? 1 : -1))} className="col-span-full md:order-last" data-cy="trip-photo" />}
                     />
                   </div>
                   {lines[i] && <LineInWords line={lines[i]} currency={currency} />}

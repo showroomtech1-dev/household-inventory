@@ -1,13 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Plus, Trash2 } from "lucide-react"
 import { useRef, useState } from "react"
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
+import { Controller, FormProvider, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 import { useFrequentIngredients } from "../../hooks/useInsights"
 import { useMealActions } from "../../hooks/useMeals"
 import type { Meal } from "../../types/meal.types"
 import { type AiMarks, rowKey, rowValue } from "../../utils/aiDraft"
 import { amountField, asText, countField, itemField, nameField, noteField, toNumber, unitField } from "../../utils/formSchemas"
+import { stepsField, stepValues } from "../../utils/mealSteps"
 import { AmountHelp } from "../ai/AmountHelp"
 import { AiFieldMark } from "../ai/AiFieldMark"
 import { MealAssistant } from "../ai/MealAssistant"
@@ -17,6 +18,7 @@ import { ItemPicker } from "../shared/ItemPicker"
 import { Section, StickyActions } from "../shared/Layout"
 import { UnitSelect } from "../shared/Pickers"
 import { UnsavedChangesGuard } from "../shared/UnsavedChangesGuard"
+import { StepsEditor } from "./StepsEditor"
 
 /** Mirrors the backend createMealSchema. */
 const schema = z.object({
@@ -28,6 +30,7 @@ const schema = z.object({
     .array(z.object({ item: itemField, quantity: amountField, unit: unitField, note: noteField(200) }))
     .min(1, "Add at least one ingredient")
     .max(60, "Use at most 60 ingredients"),
+  steps: stepsField,
 })
 type Values = z.input<typeof schema>
 const BLANK: Values["ingredients"][number] = { item: { name: "" }, quantity: "", unit: "piece", note: "" }
@@ -38,13 +41,17 @@ const start = (meal: Meal | null): Values => ({
   servings: asText(meal?.servings ?? 4),
   isFavourite: meal?.isFavourite ?? false,
   ingredients: meal ? meal.ingredients.map((i) => ({ item: { itemId: i.itemId, name: i.name }, quantity: asText(i.quantity), unit: i.unit, note: i.note ?? "" })) : [BLANK],
+  steps: stepValues(meal),
 })
 
 export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => void }) {
   const { save } = useMealActions()
   const { data: frequent } = useFrequentIngredients()
   const saved = useRef(false)
-  const { register, control, handleSubmit, formState, getValues, setValue } = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: start(meal) })
+  const form = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: start(meal) })
+  const { register, control, handleSubmit, formState, getValues, setValue } = form
+  /** How many photos are still being shrunk. */
+  const [preparing, setPreparing] = useState(0)
   const { errors, isDirty } = formState
   const { fields, append, remove, replace } = useFieldArray({ control, name: "ingredients" })
   const used = useWatch({ control, name: "ingredients" })
@@ -52,9 +59,14 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
   const [marks, setMarks] = useState<AiMarks>({})
   const suggestions = (frequent ?? []).filter((f) => !used.some((u) => u.item.itemId === f.itemId)).slice(0, 8)
   const submit = (v: z.output<typeof schema>) => {
-    const input = { ...v, ingredients: v.ingredients.map(({ item, ...rest }) => ({ ...(item.itemId ? { itemId: item.itemId } : { name: item.name }), ...rest })) }
+    const steps = v.steps.filter((s) => s.text)
+    const input = {
+      ...v,
+      steps: steps.map(({ stepId, text, minutes }) => ({ id: stepId, text, minutes })),
+      ingredients: v.ingredients.map(({ item, ...rest }) => ({ ...(item.itemId ? { itemId: item.itemId } : { name: item.name }), ...rest })),
+    }
     save.run(
-      { id: meal?.id, input },
+      { id: meal?.id, input, photos: steps.map((s) => s.photo) },
       {
         onSuccess: () => {
           saved.current = true
@@ -63,7 +75,7 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
       },
     )
   }
-  const fill = (v: Values) => {
+  const fill = (v: Omit<Values, "steps">) => {
     for (const field of ["name", "servings", "description"] as const) setValue(field, v[field], { shouldDirty: true, shouldValidate: Boolean(v[field]) })
     replace(v.ingredients)
   }
@@ -90,7 +102,7 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
           <AiFieldMark mark={marks.servings} value={servings} />
         </div>
         <div>
-          <Textarea label="Notes (optional)" rows={2} placeholder="How you make it, or anything to remember" {...register("description")} error={errors.description?.message} data-cy="meal-description" />
+          <Textarea label="Notes (optional)" rows={2} placeholder="Anything to remember" {...register("description")} error={errors.description?.message} data-cy="meal-description" />
           <AiFieldMark mark={marks.description} value={description} />
         </div>
       </div>
@@ -167,8 +179,11 @@ export function MealForm({ meal, onSaved }: { meal: Meal | null; onSaved: () => 
           Add ingredient
         </Button>
       </Section>
+      <FormProvider {...form}>
+        <StepsEditor onBusy={(busy) => setPreparing((n) => n + (busy ? 1 : -1))} />
+      </FormProvider>
       <StickyActions>
-        <Button type="submit" loading={save.loading} data-cy="meal-save">
+        <Button type="submit" loading={save.loading} disabled={preparing > 0} data-cy="meal-save">
           {meal ? "Save changes" : "Save meal"}
         </Button>
       </StickyActions>
